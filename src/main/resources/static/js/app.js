@@ -129,8 +129,21 @@ function applyActiveNavLinks() {
             .map((pattern) => pattern.trim())
             .filter(Boolean);
 
-        const active = rawPatterns.some((pattern) => isMatchingNavPath(currentPath, pattern));
+        const exact = link.dataset.navExact === 'true';
+        const excluded = (link.dataset.navExclude || '')
+            .split(',')
+            .map((pattern) => pattern.trim())
+            .filter(Boolean)
+            .some((pattern) => isMatchingNavPath(currentPath, pattern));
+        const active = !excluded && rawPatterns.some((pattern) => exact
+            ? currentPath === normalizePath(pattern)
+            : isMatchingNavPath(currentPath, pattern));
         link.classList.toggle('active', active);
+        if (active) {
+            link.setAttribute('aria-current', 'page');
+        } else {
+            link.removeAttribute('aria-current');
+        }
     });
 }
 
@@ -302,19 +315,6 @@ document.addEventListener('alpine:init', () => {
     });
 });
 
-// 공통 함수
-const API = {
-    // 에러 메시지 표시 (HTMX + Alpine)
-    showError(message) {
-        Alpine.store('toast').show(message, 'error');
-    },
-
-    // 성공 메시지 표시
-    showSuccess(message) {
-        Alpine.store('toast').show(message, 'success');
-    }
-};
-
 // SweetAlert2 기반 공통 UI
 window.UI = window.UI || {
     hasSwal() {
@@ -329,8 +329,8 @@ window.UI = window.UI || {
                 icon,
                 confirmButtonText: '확인',
                 customClass: {
-                    popup: 'rounded-2xl',
-                    confirmButton: 'px-4 py-2 rounded-lg bg-primary-600 text-white font-medium',
+                    popup: 'kp-swal',
+                    confirmButton: 'btn btn-primary',
                 },
                 buttonsStyling: false,
             });
@@ -350,7 +350,21 @@ window.UI = window.UI || {
 
     async confirm(options) {
         if (this.hasSwal()) {
-            const result = await window.Swal.fire(options);
+            const result = await window.Swal.fire({
+                showCancelButton: true,
+                confirmButtonText: options.confirmText || options.confirmButtonText || '확인',
+                cancelButtonText: options.cancelText || options.cancelButtonText || '취소',
+                reverseButtons: true,
+                ...options,
+                customClass: {
+                    popup: 'kp-swal',
+                    actions: 'kp-swal-actions',
+                    confirmButton: options.icon === 'warning' || options.danger ? 'btn btn-danger' : 'btn btn-primary',
+                    cancelButton: 'btn btn-secondary',
+                    ...(options.customClass || {})
+                },
+                buttonsStyling: false
+            });
             return result.isConfirmed === true;
         }
 
@@ -384,9 +398,9 @@ window.UI = window.UI || {
                     return undefined;
                 },
                 customClass: {
-                    popup: 'rounded-2xl',
-                    confirmButton: 'px-4 py-2 rounded-lg bg-primary-600 text-white font-medium',
-                    cancelButton: 'px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-medium',
+                    popup: 'kp-swal',
+                    confirmButton: 'btn btn-primary',
+                    cancelButton: 'btn btn-secondary',
                 },
                 buttonsStyling: false,
             });
@@ -424,9 +438,9 @@ window.UI = window.UI || {
                     return undefined;
                 },
                 customClass: {
-                    popup: 'rounded-2xl',
-                    confirmButton: 'px-4 py-2 rounded-lg bg-primary-600 text-white font-medium',
-                    cancelButton: 'px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-medium',
+                    popup: 'kp-swal',
+                    confirmButton: 'btn btn-primary',
+                    cancelButton: 'btn btn-secondary',
                 },
                 buttonsStyling: false,
             });

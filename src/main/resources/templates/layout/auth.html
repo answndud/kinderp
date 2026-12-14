@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!--/*
+  로그인 전 화면(로그인·회원가입·소개)의 공통 레이아웃.
+  사용: <html th:replace="~{layout/auth :: layout(~{::title}, ~{::main}, ~{::script})}">
+*/-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(title, content, scripts)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:replace="${title}">KinderP</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/logo.svg}" href="/img/logo.svg">
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+</head>
+<body class="bg-white">
+<div class="flex min-h-screen flex-col">
+    <header class="border-b border-gray-200">
+        <div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+            <a th:href="@{/}" href="/" class="flex items-center gap-2.5">
+                <img th:src="@{/img/logo.svg}" src="/img/logo.svg" alt="" class="h-7 w-7">
+                <span class="text-[15px] font-semibold tracking-tight text-gray-900">KinderP</span>
+            </a>
+            <nav class="flex items-center gap-2">
+                <a th:href="@{/login}" href="/login" class="btn btn-ghost">로그인</a>
+                <a th:href="@{/signup}" href="/signup" class="btn btn-primary">회원가입</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="flex-1" th:insert="${content}"></div>
+
+    <footer class="border-t border-gray-200">
+        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p>KinderP · 유치원 운영 관리</p>
+            <p>공개 데모 데이터는 다른 방문자와 공유됩니다.</p>
+        </div>
+    </footer>
+</div>
+
+<div id="toastRegion" class="toast-region" role="status" aria-live="polite"></div>
+
+<script th:attr="nonce=${cspNonce}" th:src="@{/vendor/sweetalert2.all.min.js}" src="/vendor/sweetalert2.all.min.js"></script>
+<script th:attr="nonce=${cspNonce}" th:src="@{/js/app.js}" src="/js/app.js"></script>
+<script th:attr="nonce=${cspNonce}" th:src="@{/js/api.js}" src="/js/api.js"></script>
+<th:block th:replace="${scripts}"></th:block>
+<script th:attr="nonce=${cspNonce}" defer th:src="@{/vendor/alpine.min.js}" src="/vendor/alpine.min.js"></script>
+</body>
+</html>

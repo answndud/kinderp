@@ -1,152 +1,140 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::main}, ~{::script})}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>대시보드 - 유치원 ERP</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
-    <link rel="stylesheet" th:href="@{/css/custom.css}" href="/css/custom.css">
+    <title>운영 대시보드 · KinderP</title>
 </head>
-<body class="bg-gray-50 min-h-screen flex flex-col">
-<header th:replace="~{fragments/header :: header}"></header>
-
-    <main class="app-main">
-        <!-- Page Header -->
-        <div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                <p class="mb-2 text-sm font-semibold text-primary-700">원장 운영 콘솔</p>
-                <h1 class="text-3xl font-bold text-gray-900">오늘의 운영</h1>
-                <p class="mt-3 text-gray-600">현황을 확인하고, 아직 처리하지 않은 업무부터 이어서 처리하세요.</p>
-            </div>
-            <p id="dashboardStatus" class="text-sm text-gray-500" role="status" aria-live="polite">지표를 불러오는 중입니다.</p>
+<body>
+<main class="app-main" id="dashboardPage" th:attr="data-kindergarten-id=${currentMember?.kindergartenId}">
+    <div class="page-header">
+        <div>
+            <p class="page-eyebrow">원장 운영 콘솔</p>
+            <h1 class="page-title">오늘의 운영</h1>
+            <p class="page-description">처리할 일이 있는 항목부터 확인하세요.</p>
         </div>
+        <p id="dashboardStatus" class="text-xs text-gray-500" role="status" aria-live="polite">지표를 불러오는 중입니다.</p>
+    </div>
 
-        <!-- Statistics Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <!-- Total Kids -->
-            <div class="stat-card bg-white rounded-xl p-5 border border-gray-200">
-                <div class="mb-3 flex items-center justify-between">
-                    <span class="text-sm font-semibold text-gray-600">총 원생</span>
-                    <span class="rounded-full bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-700">원생</span>
-                </div>
-                <div class="text-3xl font-bold text-gray-900" id="totalKids">-</div>
-            </div>
-
-            <!-- Total Teachers -->
-            <div class="stat-card bg-white rounded-xl p-5 border border-gray-200">
-                <div class="mb-3 flex items-center justify-between">
-                    <span class="text-sm font-semibold text-gray-600">총 교사</span>
-                    <span class="rounded-full bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-700">교사</span>
-                </div>
-                <div class="text-3xl font-bold text-gray-900" id="totalTeachers">-</div>
-            </div>
-
-            <!-- Total Parents -->
-            <div class="stat-card bg-white rounded-xl p-5 border border-gray-200">
-                <div class="mb-3 flex items-center justify-between">
-                    <span class="text-sm font-semibold text-gray-600">총 학부모</span>
-                    <span class="rounded-full bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-700">학부모</span>
-                </div>
-                <div class="text-3xl font-bold text-gray-900" id="totalParents">-</div>
-            </div>
-
-            <!-- Today's Attendance -->
-            <div class="stat-card bg-white rounded-xl p-5 border border-gray-200">
-                <div class="mb-3 flex items-center justify-between">
-                    <span class="text-sm font-semibold text-gray-600">오늘 출석</span>
-                    <span class="rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700">오늘</span>
-                </div>
-                <div class="text-3xl font-bold text-gray-900" id="todayAttendanceCount">-</div>
-            </div>
+    <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="원 현황">
+        <div class="stat">
+            <p class="stat-label">재원 원생</p>
+            <p class="stat-value" id="totalKids">-</p>
+            <p class="stat-meta">명</p>
         </div>
+        <div class="stat">
+            <p class="stat-label">오늘 출석</p>
+            <p class="stat-value" id="todayAttendanceCount">-</p>
+            <p class="stat-meta" id="todayAttendanceMeta">명</p>
+        </div>
+        <div class="stat">
+            <p class="stat-label">교사</p>
+            <p class="stat-value" id="totalTeachers">-</p>
+            <p class="stat-meta">명</p>
+        </div>
+        <div class="stat">
+            <p class="stat-label">학부모</p>
+            <p class="stat-value" id="totalParents">-</p>
+            <p class="stat-meta">명</p>
+        </div>
+    </section>
 
-        <section class="ops-brief mb-8" aria-labelledby="next-actions-title">
-            <div class="mb-4 flex items-end justify-between gap-4">
+    <div class="grid gap-6 lg:grid-cols-3">
+        <section class="card lg:col-span-2" aria-labelledby="next-actions-title">
+            <div class="card-header">
                 <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-primary-700">처리 우선순위</p>
-                    <h2 id="next-actions-title" class="mt-1 text-xl font-bold text-gray-900">오늘 바로 처리할 업무</h2>
+                    <h2 id="next-actions-title" class="card-title">오늘 바로 처리할 업무</h2>
+                    <p class="card-description">대기 건수가 있는 항목을 먼저 처리하세요.</p>
                 </div>
-                <a href="/attendance" class="text-sm font-semibold text-primary-700 hover:text-primary-800">전체 운영 메뉴 →</a>
             </div>
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <a href="/attendance" class="ops-action">
-                    <span class="ops-action-index">01</span>
-                    <span><strong>출결 기록 확인</strong><small>오늘 등·하원 상태를 마감합니다.</small></span>
-                    <span aria-hidden="true">↗</span>
+            <div class="list">
+                <a th:href="@{/attendance}" href="/attendance" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">출결 기록 확인</span>
+                        <span class="block text-xs text-gray-500">오늘 등·하원 상태를 반별로 마감합니다.</span>
+                    </span>
+                    <span class="flex items-center gap-3">
+                        <span class="badge badge-neutral" id="queueAttendance">-</span>
+                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                    </span>
                 </a>
-                <a href="/attendance-requests" class="ops-action">
-                    <span class="ops-action-index">02</span>
-                    <span><strong>출결 요청 검토</strong><small>보호자 정정 요청을 승인하거나 반려합니다.</small></span>
-                    <span aria-hidden="true">↗</span>
+                <a th:href="@{/attendance-requests}" href="/attendance-requests" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">출결 변경 요청 검토</span>
+                        <span class="block text-xs text-gray-500">보호자가 보낸 정정 요청을 승인하거나 거절합니다.</span>
+                    </span>
+                    <span class="flex items-center gap-3">
+                        <span class="badge badge-neutral" id="queueAttendanceRequests">-</span>
+                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                    </span>
                 </a>
-                <a href="/applications/pending" class="ops-action">
-                    <span class="ops-action-index">03</span>
-                    <span><strong>승인 대기 확인</strong><small>입학·소속 변경 요청의 다음 상태를 결정합니다.</small></span>
-                    <span aria-hidden="true">↗</span>
+                <a th:href="@{/applications/pending}" href="/applications/pending" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">입학 신청 검토</span>
+                        <span class="block text-xs text-gray-500">대기열 등록, 입학 제안, 승인 여부를 결정합니다.</span>
+                    </span>
+                    <span class="flex items-center gap-3">
+                        <span class="badge badge-neutral" id="queueKidApplications">-</span>
+                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                    </span>
+                </a>
+                <a th:href="@{/applications/pending}" href="/applications/pending" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">교사 지원 검토</span>
+                        <span class="block text-xs text-gray-500">유치원에 합류하려는 교사의 지원을 처리합니다.</span>
+                    </span>
+                    <span class="flex items-center gap-3">
+                        <span class="badge badge-neutral" id="queueTeacherApplications">-</span>
+                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                    </span>
+                </a>
+                <a th:href="@{/notification-outbox}" href="/notification-outbox" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">알림 전달 실패 확인</span>
+                        <span class="block text-xs text-gray-500">재시도 후에도 전달되지 않은 알림을 원인 확인 후 다시 보냅니다.</span>
+                    </span>
+                    <span class="flex items-center gap-3">
+                        <span class="badge badge-neutral" id="queueDeadLetters">-</span>
+                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                    </span>
                 </a>
             </div>
         </section>
 
-        <!-- Trends: context after actions, not the primary task list -->
-        <div class="mb-3 flex items-center justify-between">
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">운영 추이</p>
-                <h2 class="mt-1 text-xl font-bold text-gray-900">운영 지표 추이</h2>
-            </div>
-            <p class="text-sm text-gray-500">최근 7일 · 최근 30일 기준</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-            <div class="bg-white rounded-xl p-5 border border-gray-200">
-                <h3 class="text-base font-semibold text-gray-900 mb-1">최근 7일 출석률</h3>
-                <p class="text-sm text-gray-500 mb-4">최근 1주일 평균 출석 상태</p>
-                <div class="flex items-center justify-center">
-                    <div id="donut7Days" class="dashboard-donut dashboard-donut--week relative w-36 h-36 rounded-full"
-                         role="img" aria-label="최근 7일 출석률 지표" aria-describedby="attendanceRate7Days">
-                        <div class="absolute inset-4 rounded-full bg-white flex flex-col items-center justify-center border border-gray-100">
-                            <span id="attendanceRate7Days" class="text-2xl font-bold text-gray-900">-</span>
-                            <span class="text-xs text-gray-500">%</span>
-                        </div>
-                    </div>
+        <section class="card" aria-labelledby="trend-title">
+            <div class="card-header">
+                <div>
+                    <h2 id="trend-title" class="card-title">운영 지표</h2>
+                    <p class="card-description">캐시된 통계 · 최대 60초 지연</p>
                 </div>
             </div>
-
-            <div class="bg-white rounded-xl p-5 border border-gray-200">
-                <h3 class="text-base font-semibold text-gray-900 mb-1">최근 30일 출석률</h3>
-                <p class="text-sm text-gray-500 mb-4">최근 1개월 평균 출석 상태</p>
-                <div class="flex items-center justify-center">
-                    <div id="donut30Days" class="dashboard-donut dashboard-donut--month relative w-36 h-36 rounded-full"
-                         role="img" aria-label="최근 30일 출석률 지표" aria-describedby="attendanceRate30Days">
-                        <div class="absolute inset-4 rounded-full bg-white flex flex-col items-center justify-center border border-gray-100">
-                            <span id="attendanceRate30Days" class="text-2xl font-bold text-gray-900">-</span>
-                            <span class="text-xs text-gray-500">%</span>
-                        </div>
+            <div class="card-body space-y-5">
+                <div>
+                    <div class="mb-1.5 flex items-baseline justify-between">
+                        <span class="text-sm text-gray-600">최근 7일 출석률</span>
+                        <span class="text-sm font-semibold tabular-nums text-gray-900"><span id="attendanceRate7Days">-</span>%</span>
                     </div>
+                    <div class="meter" role="meter" aria-label="최근 7일 출석률" aria-valuemin="0" aria-valuemax="100" id="meter7Days"><span></span></div>
+                </div>
+                <div>
+                    <div class="mb-1.5 flex items-baseline justify-between">
+                        <span class="text-sm text-gray-600">최근 30일 출석률</span>
+                        <span class="text-sm font-semibold tabular-nums text-gray-900"><span id="attendanceRate30Days">-</span>%</span>
+                    </div>
+                    <div class="meter" role="meter" aria-label="최근 30일 출석률" aria-valuemin="0" aria-valuemax="100" id="meter30Days"><span></span></div>
+                </div>
+                <div>
+                    <div class="mb-1.5 flex items-baseline justify-between">
+                        <span class="text-sm text-gray-600">공지 열람률</span>
+                        <span class="text-sm font-semibold tabular-nums text-gray-900"><span id="announcementReadRate">-</span>%</span>
+                    </div>
+                    <div class="meter" role="meter" aria-label="공지 열람률" aria-valuemin="0" aria-valuemax="100" id="meterAnnouncement"><span></span></div>
+                    <p class="hint mt-1.5">구성원 × 공지 <span id="totalAnnouncements">-</span>건 중 열람한 비율</p>
                 </div>
             </div>
+        </section>
+    </div>
+</main>
 
-            <div class="bg-white rounded-xl p-5 border border-gray-200">
-                <h3 class="text-base font-semibold text-gray-900 mb-1">공지 고유 열람률</h3>
-                <p class="text-sm text-gray-500 mb-4">구성원 x 공지 <span id="totalAnnouncements">-</span>건 기준</p>
-                <div class="flex items-center justify-center">
-                    <div id="donutAnnouncement" class="dashboard-donut dashboard-donut--announcement relative w-36 h-36 rounded-full"
-                         role="img" aria-label="공지 고유 열람률 지표" aria-describedby="announcementReadRate">
-                        <div class="absolute inset-4 rounded-full bg-white flex flex-col items-center justify-center border border-gray-100">
-                            <span id="announcementReadRate" class="text-2xl font-bold text-gray-900">-</span>
-                            <span class="text-xs text-gray-500">%</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <footer th:replace="~{fragments/footer :: footer}"></footer>
-
-    <script th:attr="nonce=${cspNonce}" src="/vendor/htmx.min.js"></script>
-    <script th:attr="nonce=${cspNonce}" defer src="/vendor/alpine.min.js"></script>
-    <script th:attr="nonce=${cspNonce}" src="/vendor/sweetalert2.all.min.js"></script>
-    <script th:attr="nonce=${cspNonce}" th:src="@{/js/app.js}" src="/js/app.js"></script>
-
-    <script th:attr="nonce=${cspNonce}" th:src="@{/js/pages/dashboard.js}" src="/js/pages/dashboard.js"></script>
+<script th:attr="nonce=${cspNonce}" th:src="@{/js/pages/dashboard.js}" src="/js/pages/dashboard.js"></script>
 </body>
 </html>

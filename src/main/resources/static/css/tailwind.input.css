@@ -1,3 +1,595 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * KinderP 디자인 시스템
+ * - 화면은 이 파일의 컴포넌트 클래스를 조합해서 만든다. 유틸리티 클래스를 !important로 덮어쓰지 않는다.
+ * - 색: primary(브랜드) 하나 + 상태 색(success/warning/danger/info) + slate 중립색.
+ * - 크기: 본문 text-sm, 컨트롤 높이 h-9, 카드 radius 0.5rem.
+ */
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-gray-50 font-sans text-sm text-gray-900 antialiased;
+        font-feature-settings: "tnum" 0;
+    }
+
+    h1, h2, h3, h4 {
+        @apply text-gray-900;
+        letter-spacing: -0.01em;
+    }
+
+    :focus-visible {
+        @apply outline-none ring-2 ring-primary-500 ring-offset-1;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    /* ---------- App shell ---------- */
+    .app-shell {
+        @apply min-h-screen lg:pl-60;
+    }
+
+    .app-sidebar {
+        @apply fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-gray-200 bg-white;
+        @apply -translate-x-full transition-transform duration-200 lg:translate-x-0;
+    }
+
+    .app-sidebar[data-open="true"] {
+        @apply translate-x-0 shadow-xl;
+    }
+
+    .app-sidebar-backdrop {
+        @apply fixed inset-0 z-30 bg-gray-900/30 lg:hidden;
+    }
+
+    .app-brand {
+        @apply flex h-14 shrink-0 items-center gap-2.5 border-b border-gray-200 px-5;
+    }
+
+    .app-nav {
+        @apply flex-1 space-y-6 overflow-y-auto px-3 py-4;
+    }
+
+    .app-nav-group-title {
+        @apply px-2 pb-1.5 text-2xs font-semibold uppercase tracking-wider text-gray-400;
+    }
+
+    .app-nav-link {
+        @apply flex h-9 items-center gap-2.5 rounded-md px-2 text-sm font-medium text-gray-600;
+        @apply hover:bg-gray-100 hover:text-gray-900;
+    }
+
+    .app-nav-link svg {
+        @apply h-4 w-4 shrink-0 text-gray-400;
+    }
+
+    .app-nav-link.active {
+        @apply bg-primary-50 text-primary-700;
+    }
+
+    .app-nav-link.active svg {
+        @apply text-primary-600;
+    }
+
+    .app-topbar {
+        @apply sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-gray-200 bg-white/90 px-4 backdrop-blur sm:px-6;
+    }
+
+    .app-main {
+        @apply mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8;
+    }
+
+    .app-main-narrow {
+        @apply mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:py-8;
+    }
+
+    .icon-button {
+        @apply relative inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900;
+    }
+
+    .icon-button svg {
+        @apply h-5 w-5;
+    }
+
+    .dropdown {
+        @apply absolute right-0 z-50 mt-2 rounded-lg border border-gray-200 bg-white py-1 shadow-lg;
+    }
+
+    .dropdown-item {
+        @apply flex w-full items-center px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50;
+    }
+
+    /* ---------- Page header ---------- */
+    .page-header {
+        @apply mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between;
+    }
+
+    .page-eyebrow {
+        @apply mb-1 text-xs font-medium text-gray-500;
+    }
+
+    .page-title {
+        @apply text-xl font-semibold text-gray-900 sm:text-2xl;
+    }
+
+    .page-description {
+        @apply mt-1 text-sm text-gray-500;
+    }
+
+    .page-actions {
+        @apply flex flex-wrap items-center gap-2;
+    }
+
+    /* ---------- Card / section ---------- */
+    .card {
+        @apply rounded-lg border border-gray-200 bg-white;
+    }
+
+    .card-header {
+        @apply flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-3.5;
+    }
+
+    .card-title {
+        @apply text-sm font-semibold text-gray-900;
+    }
+
+    .card-description {
+        @apply mt-0.5 text-xs text-gray-500;
+    }
+
+    .card-body {
+        @apply p-5;
+    }
+
+    .card-footer {
+        @apply flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-3;
+    }
+
+    .section-title {
+        @apply text-base font-semibold text-gray-900;
+    }
+
+    /* ---------- Stat ---------- */
+    .stat {
+        @apply rounded-lg border border-gray-200 bg-white px-4 py-3.5;
+    }
+
+    a.stat {
+        @apply block transition-colors hover:border-primary-300;
+    }
+
+    .stat-label {
+        @apply text-xs font-medium text-gray-500;
+    }
+
+    .stat-value {
+        @apply mt-1 text-2xl font-semibold tabular-nums text-gray-900;
+    }
+
+    .stat-meta {
+        @apply mt-0.5 text-xs text-gray-500;
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+        @apply inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3.5 text-sm font-medium;
+        @apply transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn svg {
+        @apply h-4 w-4;
+    }
+
+    .btn-sm {
+        @apply h-8 px-2.5 text-xs;
+    }
+
+    .btn-lg {
+        @apply h-11 px-5 text-sm;
+    }
+
+    .btn-block {
+        @apply w-full;
+    }
+
+    .btn-primary {
+        @apply bg-primary-600 text-white hover:bg-primary-700;
+    }
+
+    .btn-secondary {
+        @apply border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+    }
+
+    .btn-ghost {
+        @apply text-gray-600 hover:bg-gray-100 hover:text-gray-900;
+    }
+
+    .btn-danger {
+        @apply bg-red-600 text-white hover:bg-red-700;
+    }
+
+    .btn-danger-ghost {
+        @apply text-red-600 hover:bg-red-50;
+    }
+
+    .btn-group {
+        @apply inline-flex rounded-md border border-gray-300 bg-white p-0.5;
+    }
+
+    .btn-group > button,
+    .btn-group > a {
+        @apply h-8 rounded px-3 text-xs font-medium text-gray-600 hover:text-gray-900;
+    }
+
+    .btn-group > [aria-pressed="true"],
+    .btn-group > .active {
+        @apply bg-gray-100 text-gray-900;
+    }
+
+    /* ---------- Forms ---------- */
+    .field {
+        @apply space-y-1.5;
+    }
+
+    .label {
+        @apply block text-xs font-medium text-gray-700;
+    }
+
+    .hint {
+        @apply text-xs text-gray-500;
+    }
+
+    .field-error {
+        @apply text-xs text-red-600;
+    }
+
+    .input,
+    .select,
+    .textarea {
+        @apply block w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400;
+        @apply focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20;
+        @apply disabled:bg-gray-50 disabled:text-gray-500;
+    }
+
+    .input,
+    .select {
+        @apply h-9;
+    }
+
+    .select {
+        @apply pr-8;
+    }
+
+    .textarea {
+        @apply py-2 leading-relaxed;
+    }
+
+    .checkbox {
+        @apply h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500;
+    }
+
+    /* ---------- Toolbar (filters above a table) ---------- */
+    .toolbar {
+        @apply flex flex-wrap items-end gap-3 border-b border-gray-200 px-5 py-3;
+    }
+
+    .toolbar .field {
+        @apply min-w-[8rem] flex-1 sm:flex-none;
+    }
+
+    /* ---------- Table ---------- */
+    .table-wrap {
+        @apply overflow-x-auto;
+    }
+
+    .table {
+        @apply w-full border-collapse text-left text-sm;
+    }
+
+    .table thead th {
+        @apply whitespace-nowrap border-b border-gray-200 bg-gray-50 px-4 py-2.5 text-xs font-medium text-gray-500;
+    }
+
+    .table tbody td {
+        @apply border-b border-gray-100 px-4 py-3 align-middle text-gray-700;
+    }
+
+    .table tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+    .table tbody tr:hover td {
+        @apply bg-gray-50/70;
+    }
+
+    .table .num {
+        @apply text-right tabular-nums;
+    }
+
+    .cell-primary {
+        @apply font-medium text-gray-900;
+    }
+
+    .cell-secondary {
+        @apply text-xs text-gray-500;
+    }
+
+    /* ---------- List (row-style collections) ---------- */
+    .list {
+        @apply divide-y divide-gray-100;
+    }
+
+    .row-item {
+        @apply flex items-center justify-between gap-4 px-5 py-3.5;
+    }
+
+    a.row-item,
+    button.row-item {
+        @apply w-full text-left hover:bg-gray-50;
+    }
+
+    /* ---------- Badges ---------- */
+    .badge {
+        @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset;
+    }
+
+    .badge-neutral {
+        @apply bg-gray-50 text-gray-600 ring-gray-200;
+    }
+
+    .badge-primary {
+        @apply bg-primary-50 text-primary-700 ring-primary-200;
+    }
+
+    .badge-success {
+        @apply bg-emerald-50 text-emerald-700 ring-emerald-200;
+    }
+
+    .badge-warning {
+        @apply bg-amber-50 text-amber-800 ring-amber-200;
+    }
+
+    .badge-danger {
+        @apply bg-red-50 text-red-700 ring-red-200;
+    }
+
+    .badge-info {
+        @apply bg-sky-50 text-sky-700 ring-sky-200;
+    }
+
+    .dot {
+        @apply inline-block h-1.5 w-1.5 rounded-full bg-current;
+    }
+
+    /* ---------- Feedback ---------- */
+    .empty-state {
+        @apply flex flex-col items-center justify-center gap-1 px-6 py-12 text-center;
+    }
+
+    .empty-state-title {
+        @apply text-sm font-medium text-gray-900;
+    }
+
+    .empty-state-description {
+        @apply max-w-sm text-sm text-gray-500;
+    }
+
+    .alert {
+        @apply rounded-md border px-4 py-3 text-sm;
+    }
+
+    .alert-info {
+        @apply border-sky-200 bg-sky-50 text-sky-800;
+    }
+
+    .alert-success {
+        @apply border-emerald-200 bg-emerald-50 text-emerald-800;
+    }
+
+    .alert-warning {
+        @apply border-amber-200 bg-amber-50 text-amber-900;
+    }
+
+    .alert-danger {
+        @apply border-red-200 bg-red-50 text-red-800;
+    }
+
+    .skeleton {
+        @apply animate-pulse rounded bg-gray-100;
+    }
+
+    .divider {
+        @apply border-t border-gray-200;
+    }
+
+    /* ---------- Description list ---------- */
+    .dl {
+        @apply divide-y divide-gray-100;
+    }
+
+    .dl > div {
+        @apply flex items-start justify-between gap-4 py-2.5;
+    }
+
+    .dl dt {
+        @apply text-sm text-gray-500;
+    }
+
+    .dl dd {
+        @apply text-right text-sm font-medium text-gray-900;
+    }
+
+    /* ---------- Tabs ---------- */
+    .tabs {
+        @apply flex gap-1 border-b border-gray-200;
+    }
+
+    .tab {
+        @apply -mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-900;
+    }
+
+    .tab[aria-selected="true"],
+    .tab.active {
+        @apply border-primary-600 text-primary-700;
+    }
+
+    /* ---------- Modal ---------- */
+    .modal-backdrop {
+        @apply fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 p-4;
+    }
+
+    .modal {
+        @apply max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl;
+    }
+
+    .modal-header {
+        @apply flex items-center justify-between border-b border-gray-200 px-5 py-4;
+    }
+
+    .modal-title {
+        @apply text-base font-semibold text-gray-900;
+    }
+
+    .modal-body {
+        @apply space-y-4 px-5 py-4;
+    }
+
+    .modal-footer {
+        @apply flex justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3;
+    }
+
+    /* ---------- Avatar ---------- */
+    .avatar {
+        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700;
+    }
+
+    /* ---------- Toast ---------- */
+    .toast-region {
+        @apply pointer-events-none fixed bottom-4 right-4 z-[60] flex w-80 max-w-[calc(100%-2rem)] flex-col gap-2;
+    }
+
+    .toast {
+        @apply pointer-events-auto rounded-md border bg-white px-4 py-3 text-sm shadow-lg;
+        animation: toast-in 0.18s ease-out;
+    }
+
+    .toast-success {
+        @apply border-emerald-200 text-emerald-800;
+    }
+
+    .toast-error {
+        @apply border-red-200 text-red-800;
+    }
+
+    .toast-info {
+        @apply border-gray-200 text-gray-800;
+    }
+
+    /* ---------- SweetAlert2 (확인 대화상자) ---------- */
+    .kp-swal {
+        @apply rounded-lg font-sans text-sm;
+        width: 26rem !important;
+        padding: 1.5rem !important;
+    }
+
+    .kp-swal .swal2-title {
+        @apply p-0 text-base font-semibold text-gray-900;
+    }
+
+    .kp-swal .swal2-html-container {
+        @apply mx-0 mt-2 text-sm text-gray-600;
+    }
+
+    .kp-swal .swal2-icon {
+        @apply mb-3 mt-0 scale-75;
+    }
+
+    .kp-swal .swal2-actions,
+    .kp-swal-actions {
+        @apply mt-5 w-full justify-end gap-2;
+    }
+
+    .kp-swal .swal2-input,
+    .kp-swal .swal2-textarea,
+    .kp-swal .swal2-select {
+        @apply mx-0 w-full rounded-md border border-gray-300 text-sm shadow-none;
+    }
+
+    /* ---------- Rich text (공지·알림장 본문) ---------- */
+    .prose-content {
+        @apply text-sm leading-7 text-gray-800;
+    }
+
+    .prose-content p {
+        @apply mb-3;
+    }
+
+    .prose-content h1,
+    .prose-content h2,
+    .prose-content h3 {
+        @apply mb-2 mt-5 font-semibold;
+    }
+
+    .prose-content ul {
+        @apply mb-3 list-disc pl-5;
+    }
+
+    .prose-content ol {
+        @apply mb-3 list-decimal pl-5;
+    }
+
+    .prose-content a {
+        @apply text-primary-700 underline;
+    }
+
+    /* ---------- Meter (비율 막대) ---------- */
+    .meter {
+        @apply h-1.5 w-full overflow-hidden rounded-full bg-gray-100;
+    }
+
+    .meter > span {
+        @apply block h-full rounded-full bg-primary-500;
+    }
+
+    /* ---------- HTMX ---------- */
+    .htmx-indicator {
+        display: none;
+    }
+
+    .htmx-request .htmx-indicator,
+    .htmx-request.htmx-indicator {
+        display: inline-flex;
+    }
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
