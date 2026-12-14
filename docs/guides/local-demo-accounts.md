@@ -15,7 +15,7 @@ netcup showcase에서는 `SPRING_PROFILES_ACTIVE=prod`, `APP_PUBLIC_DEMO_ENABLED
 `demo` 프로파일은 `local` 설정을 포함하고 시드 데이터가 자동으로 활성화됩니다.
 
 ```bash
-cd /Users/alex/project/kinderp/erp
+cd kinderp  # 저장소 루트
 docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 SPRING_PROFILES_ACTIVE=demo ./gradlew bootRun
 ```
@@ -31,7 +31,7 @@ SPRING_PROFILES_ACTIVE=demo ./gradlew bootRun
 `local`은 기본적으로 시드가 꺼져 있으므로 계정과 샘플 데이터가 필요하면 `APP_SEED_ENABLED=true`를 함께 지정합니다.
 
 ```bash
-cd /Users/alex/project/kinderp/erp
+cd kinderp  # 저장소 루트
 docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
 APP_SEED_ENABLED=true SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 ```
