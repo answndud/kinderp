@@ -6,27 +6,19 @@
     const classroomSelect = document.getElementById('classroomId');
     const kidSelect = document.getElementById('kidId');
     const targetSummary = document.getElementById('targetSummary');
+    const form = page.querySelector('form');
     let kindergartenId = page.dataset.kindergartenId || null;
-
-    const fetchList = async (url) => {
-        const response = await fetch(url, { credentials: 'same-origin' });
-        if (!response.ok) return [];
-        const result = await response.json().catch(() => ({}));
-        return result.data || [];
-    };
 
     const ensureKindergartenId = async () => {
         if (kindergartenId) return kindergartenId;
-        const response = await fetch('/api/v1/members/me', { credentials: 'same-origin' });
-        if (!response.ok) return null;
-        const result = await response.json().catch(() => ({}));
-        kindergartenId = result?.data?.kindergartenId || null;
+        const me = await window.Api.get('/api/v1/members/me');
+        kindergartenId = me?.kindergartenId || null;
         return kindergartenId;
     };
 
     const setOptions = (select, placeholderLabel, items) => {
         select.replaceChildren(new Option(placeholderLabel, ''));
-        (items || []).forEach(item => select.add(new Option(item.name, item.id)));
+        (items || []).forEach((item) => select.add(new Option(item.name, item.id)));
     };
 
     const updateTargetSummary = () => {
@@ -57,20 +49,20 @@
 
     const loadClassrooms = async () => {
         const id = await ensureKindergartenId();
-        return id ? fetchList(`/api/v1/classrooms?kindergartenId=${encodeURIComponent(id)}`) : [];
+        return id ? window.Api.get('/api/v1/classrooms', { kindergartenId: id }) : [];
     };
 
-    const loadKids = async () => classroomSelect.value
-        ? fetchList(`/api/v1/kids?classroomId=${encodeURIComponent(classroomSelect.value)}`)
-        : [];
+    const loadKids = () => (classroomSelect.value
+        ? window.Api.get('/api/v1/kids', { classroomId: classroomSelect.value })
+        : Promise.resolve([]));
 
     const initialize = async () => {
         try {
-            const classrooms = await loadClassrooms();
+            const classrooms = (await loadClassrooms()) || [];
             setOptions(classroomSelect, classrooms.length ? '반을 선택하세요' : '등록된 반이 없습니다', classrooms);
         } catch (error) {
-            window.AppLog?.error('반 목록 로드 실패:', error);
             setOptions(classroomSelect, '반 목록을 불러오지 못했습니다', []);
+            window.Toast.error(error.message || '반 목록을 불러오지 못했습니다.');
         }
         updateTargetInputs();
     };
@@ -78,14 +70,24 @@
     targetType.addEventListener('change', updateTargetInputs);
     classroomSelect.addEventListener('change', async () => {
         try {
-            const kids = await loadKids();
+            const kids = (await loadKids()) || [];
             setOptions(kidSelect, kids.length ? '원생을 선택하세요' : '등록된 원생이 없습니다', kids);
         } catch (error) {
-            window.AppLog?.error('원생 목록 로드 실패:', error);
             setOptions(kidSelect, '원생 목록을 불러오지 못했습니다', []);
+            window.Toast.error(error.message || '원생 목록을 불러오지 못했습니다.');
         }
         updateTargetInputs();
     });
     kidSelect.addEventListener('change', updateTargetSummary);
+
+    form?.addEventListener('submit', () => {
+        form.setAttribute('aria-busy', 'true');
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = '저장 중…';
+        }
+    });
+
     initialize();
 })();

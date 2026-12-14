@@ -1,69 +1,57 @@
 (() => {
-    const escapeHtml = value => String(value ?? '')
-        .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+    const page = document.getElementById('calendar-page');
+    if (!page) return;
 
-    document.addEventListener('DOMContentLoaded', async () => {
-        const calendarPage = document.getElementById('calendar-page');
-        const role = calendarPage?.dataset.role || null;
-        const memberId = calendarPage?.dataset.memberId || null;
-        let kindergartenId = calendarPage?.dataset.kindergartenId || null;
+    const role = page.dataset.role || null;
+    const memberId = page.dataset.memberId || null;
+    let kindergartenId = page.dataset.kindergartenId || null;
 
-        const startDateInput = document.getElementById('startDate');
-        const endDateInput = document.getElementById('endDate');
-        const scopeSelect = document.getElementById('scopeType');
-        const classroomSelect = document.getElementById('classroomId');
-        const todayBtn = document.getElementById('todayBtn');
-        const createEventBtn = document.getElementById('createEventBtn');
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+    const scopeSelect = document.getElementById('scopeType');
+    const classroomSelect = document.getElementById('classroomId');
+    const todayBtn = document.getElementById('todayBtn');
+    const createEventBtn = document.getElementById('createEventBtn');
 
-        const toDateString = (date) => new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'Asia/Seoul',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-        }).format(date);
+    const modal = document.getElementById('eventModal');
+    const eventForm = document.getElementById('eventForm');
+    const eventScope = document.getElementById('eventScope');
+    const eventClassroomWrap = document.getElementById('eventClassroomWrap');
+    const eventClassroom = document.getElementById('eventClassroom');
+    const eventFormError = document.getElementById('eventFormError');
+    const eventSubmitBtn = document.getElementById('eventSubmitBtn');
+    const field = (id) => document.getElementById(id);
 
-        const setDefaultRange = () => {
-            const now = new Date();
-            const parts = new Intl.DateTimeFormat('en-US', {
-                timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric'
-            }).formatToParts(now).reduce((result, part) => {
-                result[part.type] = Number(part.value);
-                return result;
-            }, {});
-            const start = new Date(Date.UTC(parts.year, parts.month - 1, 1));
-            const end = new Date(Date.UTC(parts.year, parts.month, 0));
-            startDateInput.value = toDateString(start);
-            endDateInput.value = toDateString(end);
-        };
+    const SCOPE_LABELS = { KINDERGARTEN: '유치원 전체', CLASSROOM: '반', PERSONAL: '개인' };
 
-        const triggerReload = () => {
-            if (window.htmx) {
-                htmx.trigger(document.body, 'calendar-filters-changed');
-            }
-        };
+    const toDateString = (date) => window.AppTime.todayInputValue(date);
 
-        const fetchJson = async (url) => {
-            const response = await fetch(url, { credentials: 'same-origin' });
-            if (!response.ok) return null;
-            return response.json().catch(() => null);
-        };
+    const setDefaultRange = () => {
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: window.AppTime.timeZone, year: 'numeric', month: 'numeric'
+        }).formatToParts(new Date()).reduce((result, part) => {
+            result[part.type] = Number(part.value);
+            return result;
+        }, {});
+        startDateInput.value = toDateString(new Date(Date.UTC(parts.year, parts.month - 1, 1, 12)));
+        endDateInput.value = toDateString(new Date(Date.UTC(parts.year, parts.month, 0, 12)));
+    };
 
-        const ensureKindergartenId = async () => {
-            if (kindergartenId) return kindergartenId;
-            const me = await fetchJson('/api/v1/members/me');
-            if (me && me.data && me.data.kindergartenId) {
-                kindergartenId = me.data.kindergartenId;
-            }
-            return kindergartenId;
-        };
+    const triggerReload = () => window.htmx?.trigger(document.body, 'calendar-filters-changed');
 
-        const loadClassrooms = async () => {
+    const ensureKindergartenId = async () => {
+        if (kindergartenId) return kindergartenId;
+        const me = await window.Api.get('/api/v1/members/me').catch(() => null);
+        kindergartenId = me?.kindergartenId || null;
+        return kindergartenId;
+    };
+
+    const loadClassrooms = async () => {
+        try {
             if (role === 'PARENT') {
-                const res = await fetchJson('/api/v1/kids/my-kids');
-                const kids = res && res.data ? res.data : [];
+                const kids = (await window.Api.get('/api/v1/kids/my-kids')) || [];
                 const unique = new Map();
-                kids.forEach(kid => {
+                kids.forEach((kid) => {
                     if (kid.classroomId && !unique.has(kid.classroomId)) {
                         unique.set(kid.classroomId, { id: kid.classroomId, name: kid.classroomName });
                     }
@@ -73,235 +61,175 @@
 
             const id = await ensureKindergartenId();
             if (!id) return [];
-            const res = await fetchJson(`/api/v1/classrooms?kindergartenId=${id}`);
-            const classrooms = res && res.data ? res.data : [];
-
+            const classrooms = (await window.Api.get('/api/v1/classrooms', { kindergartenId: id })) || [];
             if (role === 'TEACHER' && memberId) {
-                return classrooms.filter(c => c.teacherId === memberId);
+                return classrooms.filter((classroom) => String(classroom.teacherId) === String(memberId));
             }
             return classrooms;
+        } catch (error) {
+            window.Toast.error(error.message || '반 목록을 불러오지 못했습니다.');
+            return [];
+        }
+    };
+
+    const fillOptions = (select, items, placeholder) => {
+        select.replaceChildren();
+        if (placeholder !== undefined) select.add(new Option(placeholder, ''));
+        items.forEach((item) => select.add(new Option(item.label ?? item.name, item.value ?? item.id)));
+    };
+
+    const populateClassroomFilter = async () => {
+        fillOptions(classroomSelect, await loadClassrooms(), '전체');
+        classroomSelect.disabled = scopeSelect.value !== 'CLASSROOM';
+    };
+
+    const removeParentOnlyScopes = () => {
+        if (role !== 'PARENT') return;
+        Array.from(scopeSelect.options)
+            .filter((option) => option.value === 'KINDERGARTEN')
+            .forEach((option) => option.remove());
+    };
+
+    const normalizeScopeForCreate = (scope) => {
+        if (role === 'PARENT') return 'PERSONAL';
+        if (role === 'TEACHER' && scope === 'KINDERGARTEN') return 'CLASSROOM';
+        return scope;
+    };
+
+    const scopeOptionsForRole = () => {
+        const scopes = role === 'PRINCIPAL'
+            ? ['KINDERGARTEN', 'PERSONAL']
+            : role === 'TEACHER' ? ['CLASSROOM', 'PERSONAL'] : ['PERSONAL'];
+        return scopes.map((value) => ({ value, label: SCOPE_LABELS[value] }));
+    };
+
+    /* ---------- 일정 등록 모달 ---------- */
+    let lastFocused = null;
+
+    const showFormError = (message) => {
+        eventFormError.textContent = message || '';
+        eventFormError.classList.toggle('hidden', !message);
+    };
+
+    const toggleEventClassroom = () => {
+        eventClassroomWrap.classList.toggle('hidden', eventScope.value !== 'CLASSROOM');
+    };
+
+    const openModal = async () => {
+        lastFocused = document.activeElement;
+        eventForm.reset();
+        showFormError('');
+        fillOptions(eventScope, scopeOptionsForRole());
+        fillOptions(eventClassroom, await loadClassrooms());
+        toggleEventClassroom();
+        modal.classList.remove('hidden');
+        field('eventTitle').focus();
+    };
+
+    const closeModal = () => {
+        modal.classList.add('hidden');
+        lastFocused?.focus?.();
+    };
+
+    const readEventForm = () => {
+        const scope = normalizeScopeForCreate(eventScope.value);
+        const title = field('eventTitle').value.trim();
+        const start = field('eventStart').value;
+        const end = field('eventEnd').value;
+        const location = field('eventLocation').value.trim();
+        const description = field('eventDescription').value.trim();
+
+        if (!title) return { error: '제목을 입력해 주세요.', focus: 'eventTitle' };
+        if (!start || !end) return { error: '시작/종료 일시는 필수입니다.', focus: start ? 'eventEnd' : 'eventStart' };
+        if (scope === 'CLASSROOM' && !eventClassroom.value) return { error: '반을 선택해 주세요.', focus: 'eventClassroom' };
+
+        return {
+            value: {
+                scopeType: scope,
+                classroomId: scope === 'CLASSROOM' ? Number(eventClassroom.value) : null,
+                title,
+                description: description || null,
+                startDateTime: start,
+                endDateTime: end,
+                eventType: field('eventType').value,
+                isAllDay: field('eventAllDay').checked,
+                location: location || null,
+                repeatType: field('eventRepeat').value,
+                repeatEndDate: field('eventRepeatEnd').value || null
+            }
         };
+    };
 
-        const populateClassrooms = async () => {
-            const classrooms = await loadClassrooms();
-            classroomSelect.innerHTML = '<option value="">전체</option>';
-            classrooms.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c.id;
-                opt.textContent = c.name;
-                classroomSelect.appendChild(opt);
-            });
-            classroomSelect.disabled = scopeSelect.value !== 'CLASSROOM';
-        };
-
-        const updateScopeOptions = () => {
-            const options = Array.from(scopeSelect.options);
-            options.forEach(option => {
-                if (option.value === 'KINDERGARTEN' && role === 'PARENT') {
-                    option.remove();
-                }
-            });
-        };
-
-        const normalizeScopeForCreate = (scope) => {
-            if (role === 'PARENT') {
-                return 'PERSONAL';
-            }
-            if (role === 'TEACHER' && scope === 'KINDERGARTEN') {
-                return 'CLASSROOM';
-            }
-            return scope;
-        };
-
-        setDefaultRange();
-        updateScopeOptions();
-        await populateClassrooms();
-        triggerReload();
-
-        scopeSelect.addEventListener('change', async () => {
-            classroomSelect.disabled = scopeSelect.value !== 'CLASSROOM';
-            if (scopeSelect.value !== 'CLASSROOM') {
-                classroomSelect.value = '';
-            }
-            triggerReload();
-        });
-
-        startDateInput.addEventListener('change', triggerReload);
-        endDateInput.addEventListener('change', triggerReload);
-        classroomSelect.addEventListener('change', triggerReload);
-
-        todayBtn.addEventListener('click', () => {
-            const today = new Date();
-            startDateInput.value = toDateString(today);
-            endDateInput.value = toDateString(today);
-            triggerReload();
-        });
-
-        createEventBtn.addEventListener('click', async () => {
-            const classrooms = await loadClassrooms();
-            const scopeOptions = [];
-
-            if (role === 'PRINCIPAL') {
-                scopeOptions.push({ value: 'KINDERGARTEN', label: '유치원 전체' });
-                scopeOptions.push({ value: 'PERSONAL', label: '개인' });
-            } else if (role === 'TEACHER') {
-                scopeOptions.push({ value: 'CLASSROOM', label: '반' });
-                scopeOptions.push({ value: 'PERSONAL', label: '개인' });
-            } else {
-                scopeOptions.push({ value: 'PERSONAL', label: '개인' });
-            }
-
-            const eventTypeOptions = [
-                { value: 'LESSON', label: '수업' },
-                { value: 'EVENT', label: '행사' },
-                { value: 'HOLIDAY', label: '휴일' },
-                { value: 'MEETING', label: '회의' },
-                { value: 'EXAM', label: '평가' },
-                { value: 'FIELD_TRIP', label: '현장학습' },
-                { value: 'ETC', label: '기타' }
-            ];
-
-            const repeatOptions = [
-                { value: 'NONE', label: '반복 없음' },
-                { value: 'DAILY', label: '매일' },
-                { value: 'WEEKLY', label: '매주' },
-                { value: 'MONTHLY', label: '매월' }
-            ];
-
-            const classroomOptionsHtml = classrooms.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
-            const scopeOptionsHtml = scopeOptions.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
-            const eventTypeHtml = eventTypeOptions.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
-            const repeatTypeHtml = repeatOptions.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
-
-            const result = await Swal.fire({
-                title: '새 일정 등록',
-                html: `
-                    <div class="text-left space-y-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">범위</label>
-                            <select id="swal-scope" class="w-full h-11 px-3 border border-gray-200 rounded-lg">${scopeOptionsHtml}</select>
-                        </div>
-                        <div id="swal-classroom-wrap" class="hidden">
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">반 선택</label>
-                            <select id="swal-classroom" class="w-full h-11 px-3 border border-gray-200 rounded-lg">${classroomOptionsHtml}</select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">일정 유형</label>
-                            <select id="swal-event-type" class="w-full h-11 px-3 border border-gray-200 rounded-lg">${eventTypeHtml}</select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">제목</label>
-                            <input id="swal-title" class="w-full h-11 px-3 border border-gray-200 rounded-lg" placeholder="예) 봄소풍" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">시작</label>
-                            <input id="swal-start" type="datetime-local" class="w-full h-11 px-3 border border-gray-200 rounded-lg" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">종료</label>
-                            <input id="swal-end" type="datetime-local" class="w-full h-11 px-3 border border-gray-200 rounded-lg" />
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <input id="swal-all-day" type="checkbox" class="rounded" />
-                            <label for="swal-all-day" class="text-sm text-gray-700">종일 일정</label>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">장소</label>
-                            <input id="swal-location" class="w-full h-11 px-3 border border-gray-200 rounded-lg" placeholder="예) 운동장" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">반복</label>
-                            <select id="swal-repeat" class="w-full h-11 px-3 border border-gray-200 rounded-lg">${repeatTypeHtml}</select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">반복 종료일</label>
-                            <input id="swal-repeat-end" type="date" class="w-full h-11 px-3 border border-gray-200 rounded-lg" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">설명</label>
-                            <textarea id="swal-description" rows="4" class="w-full px-3 py-3 border border-gray-200 rounded-lg" placeholder="일정 설명을 입력하세요."></textarea>
-                        </div>
-                    </div>
-                `,
-                showCancelButton: true,
-                confirmButtonText: '등록',
-                cancelButtonText: '취소',
-                customClass: {
-                    popup: 'rounded-xl',
-                    confirmButton: 'min-h-11 px-4 rounded-lg bg-primary-600 text-white font-semibold',
-                    cancelButton: 'min-h-11 px-4 rounded-lg bg-gray-100 text-gray-700 font-semibold'
-                },
-                buttonsStyling: false,
-                didOpen: () => {
-                    const scopeEl = document.getElementById('swal-scope');
-                    const classroomWrap = document.getElementById('swal-classroom-wrap');
-                    const toggleClassroom = () => {
-                        classroomWrap.classList.toggle('hidden', scopeEl.value !== 'CLASSROOM');
-                    };
-                    scopeEl.addEventListener('change', toggleClassroom);
-                    toggleClassroom();
-                },
-                preConfirm: () => {
-                    const scope = normalizeScopeForCreate(document.getElementById('swal-scope').value);
-                    const classroomIdValue = document.getElementById('swal-classroom').value;
-                    const title = document.getElementById('swal-title').value;
-                    const start = document.getElementById('swal-start').value;
-                    const end = document.getElementById('swal-end').value;
-                    const eventType = document.getElementById('swal-event-type').value;
-                    const isAllDay = document.getElementById('swal-all-day').checked;
-                    const location = document.getElementById('swal-location').value;
-                    const repeatType = document.getElementById('swal-repeat').value;
-                    const repeatEndDate = document.getElementById('swal-repeat-end').value;
-                    const description = document.getElementById('swal-description').value;
-
-                    if (!title || title.trim() === '') {
-                        Swal.showValidationMessage('제목을 입력해 주세요.');
-                        return false;
-                    }
-                    if (!start || !end) {
-                        Swal.showValidationMessage('시작/종료 일시는 필수입니다.');
-                        return false;
-                    }
-                    if (scope === 'CLASSROOM' && !classroomIdValue) {
-                        Swal.showValidationMessage('반을 선택해 주세요.');
-                        return false;
-                    }
-
-                    return {
-                        scopeType: scope,
-                        classroomId: scope === 'CLASSROOM' ? Number(classroomIdValue) : null,
-                        title: title.trim(),
-                        description: description ? description.trim() : null,
-                        startDateTime: start,
-                        endDateTime: end,
-                        eventType: eventType,
-                        isAllDay: isAllDay,
-                        location: location ? location.trim() : null,
-                        repeatType: repeatType,
-                        repeatEndDate: repeatEndDate || null
-                    };
-                }
-            });
-
-            if (!result.isConfirmed) return;
-
-            try {
-                const response = await fetch('/api/v1/calendar/events', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'same-origin',
-                    body: JSON.stringify(result.value)
-                });
-                const payload = await response.json().catch(() => ({}));
-                if (!response.ok) {
-                    throw new Error(payload.message || '일정 등록에 실패했습니다.');
-                }
-                await UI.success('일정을 등록했습니다.');
-                triggerReload();
-            } catch (error) {
-                await UI.error(error.message || '요청 처리 중 오류가 발생했습니다.');
-            }
-        });
+    eventScope.addEventListener('change', toggleEventClassroom);
+    createEventBtn?.addEventListener('click', openModal);
+    modal.querySelectorAll('[data-event-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
     });
 
+    eventForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const { value, error, focus } = readEventForm();
+        if (error) {
+            showFormError(error);
+            if (focus) field(focus)?.focus();
+            return;
+        }
+
+        showFormError('');
+        eventSubmitBtn.disabled = true;
+        try {
+            await window.Api.post('/api/v1/calendar/events', value);
+            closeModal();
+            window.Toast.success('일정을 등록했습니다.');
+            triggerReload();
+        } catch (requestError) {
+            showFormError(requestError.message || '일정 등록에 실패했습니다.');
+        } finally {
+            eventSubmitBtn.disabled = false;
+        }
+    });
+
+    /* ---------- 필터 ---------- */
+    scopeSelect.addEventListener('change', () => {
+        classroomSelect.disabled = scopeSelect.value !== 'CLASSROOM';
+        if (scopeSelect.value !== 'CLASSROOM') classroomSelect.value = '';
+        triggerReload();
+    });
+    startDateInput.addEventListener('change', triggerReload);
+    endDateInput.addEventListener('change', triggerReload);
+    classroomSelect.addEventListener('change', triggerReload);
+
+    todayBtn.addEventListener('click', () => {
+        const today = toDateString(new Date());
+        startDateInput.value = today;
+        endDateInput.value = today;
+        triggerReload();
+    });
+
+    document.body.addEventListener('htmx:responseError', (event) => {
+        if (!(event.detail?.pathInfo?.requestPath || '').includes('/calendar/list')) return;
+        const list = document.getElementById('calendar-list');
+        if (list) {
+            list.setAttribute('aria-busy', 'false');
+            list.innerHTML = '<div class="empty-state"><p class="empty-state-title">일정을 불러오지 못했습니다</p>'
+                + '<p class="empty-state-description">조회 조건을 확인한 뒤 다시 시도해 주세요.</p></div>';
+        }
+    });
+
+    const initialize = async () => {
+        setDefaultRange();
+        removeParentOnlyScopes();
+        await populateClassroomFilter();
+        triggerReload();
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize, { once: true });
+    } else {
+        initialize();
+    }
 })();

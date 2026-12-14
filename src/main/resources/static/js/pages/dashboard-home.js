@@ -1,167 +1,176 @@
 (() => {
-    document.addEventListener('alpine:init', () => {
-        Alpine.data('dashboardStats', () => ({
-            period: 'week',
-            loading: false,
-            stats: {
-                notepads: 0,
-                attendanceRate: 0,
-                applicationsPending: 0,
-                announcements: 0
-            },
-            async init() {
-                await this.loadStats();
-                document.body.addEventListener('dashboard-stats-changed', () => {
-                    this.loadStats();
-                });
-            },
-            async setPeriod(value) {
-                if (this.period === value || this.loading) return;
-                this.period = value;
-                await this.loadStats();
-            },
-            getRangeDays() {
-                return this.period === 'month' ? 30 : 7;
-            },
-            getKstBaseDate(date = new Date()) {
-                const formatter = new Intl.DateTimeFormat('en-CA', {
-                    timeZone: 'Asia/Seoul',
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit'
-                });
-                const [year, month, day] = formatter.format(date).split('-').map(Number);
-                return new Date(Date.UTC(year, month - 1, day));
-            },
-            toDateString(date) {
-                return date.toISOString().slice(0, 10);
-            },
-            async loadScopedAttendanceRate(startDate, endDate) {
-                const params = new URLSearchParams({ startDate, endDate });
-                const response = await fetch(`/api/v1/attendance/dashboard-summary?${params}`, {
-                    credentials: 'same-origin'
-                });
-                if (!response.ok) return false;
+    const page = document.getElementById('homePage');
+    if (!page) return;
 
-                const payload = await response.json().catch(() => ({}));
-                const attendanceRate = payload.data?.attendanceRate;
-                if (!Number.isFinite(attendanceRate)) return false;
-                this.stats.attendanceRate = Math.round(attendanceRate);
-                return true;
-            },
-            async loadPrincipalAttendanceRate() {
-                const response = await fetch('/api/v1/dashboard/statistics', { credentials: 'same-origin' });
-                if (!response.ok) return false;
+    const role = page.dataset.role;
+    const kindergartenId = page.dataset.kindergartenId;
+    const isStaff = role === 'PRINCIPAL' || role === 'TEACHER';
+    const PERIODS = { week: { days: 7, label: '최근 7일' }, month: { days: 30, label: '최근 30일' } };
+    const ACTIVE_PARENT_APPLICATION = new Set(['PENDING', 'WAITLISTED', 'OFFERED']);
 
-                const payload = await response.json().catch(() => ({}));
-                const data = payload.data || {};
-                const attendanceRate = this.period === 'month'
-                    ? data.attendanceRate30Days
-                    : data.attendanceRate7Days;
+    let period = 'week';
+    let loading = false;
 
-                if (!Number.isFinite(attendanceRate)) return false;
-                this.stats.attendanceRate = Math.round(attendanceRate);
-                return true;
-            },
-            async loadStats() {
-                if (this.loading) return;
-                this.loading = true;
-                try {
-                    const meRes = await fetch('/api/v1/members/me', { credentials: 'same-origin' });
-                    if (!meRes.ok) return;
-                    const me = await meRes.json().catch(() => ({}));
-                    if (!me.success || !me.data || !me.data.kindergartenId) return;
+    function setText(id, value) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value ?? '-';
+    }
 
-                    const kindergartenId = me.data.kindergartenId;
-                    const nowKst = this.getKstBaseDate();
-                    const endDate = this.toDateString(nowKst);
-                    const rangeDays = this.getRangeDays();
-                    const startDateObj = new Date(nowKst);
-                    startDateObj.setDate(startDateObj.getDate() - (rangeDays - 1));
-                    const startDate = this.toDateString(startDateObj);
+    function dateRange(days) {
+        const endDate = window.AppTime.todayInputValue();
+        const start = new Date(`${endDate}T00:00:00Z`);
+        start.setUTCDate(start.getUTCDate() - (days - 1));
+        return { startDate: start.toISOString().slice(0, 10), endDate };
+    }
 
-                    const notepadsRes = await fetch('/api/v1/notepads?page=0&size=200', { credentials: 'same-origin' });
-                    if (notepadsRes.ok) {
-                        const payload = await notepadsRes.json().catch(() => ({}));
-                        this.stats.notepads = (payload.data?.content || []).filter(item => {
-                            return item.createdAt && item.createdAt.slice(0, 10) >= startDate && item.createdAt.slice(0, 10) <= endDate;
-                        }).length;
-                    }
+    function eachDate({ startDate, endDate }) {
+        const dates = [];
+        const cursor = new Date(`${startDate}T00:00:00Z`);
+        while (cursor.toISOString().slice(0, 10) <= endDate) {
+            dates.push(cursor.toISOString().slice(0, 10));
+            cursor.setUTCDate(cursor.getUTCDate() + 1);
+        }
+        return dates;
+    }
 
-                    let attendanceLoaded = false;
-                    if (me.data.role === 'PRINCIPAL') {
-                        attendanceLoaded = await this.loadPrincipalAttendanceRate();
-                    } else {
-                        attendanceLoaded = await this.loadScopedAttendanceRate(startDate, endDate);
-                    }
+    function countCreatedWithin(items, { startDate, endDate }) {
+        return (items || []).filter((item) => {
+            const day = item.createdAt?.slice(0, 10);
+            return day && day >= startDate && day <= endDate;
+        }).length;
+    }
 
-                    if (!attendanceLoaded) {
-                        const classroomsRes = await fetch(`/api/v1/classrooms?kindergartenId=${kindergartenId}`, { credentials: 'same-origin' });
-                        if (classroomsRes.ok) {
-                            const classroomsData = await classroomsRes.json().catch(() => ({}));
-                            const classrooms = classroomsData.data || [];
-                            if (classrooms.length > 0) {
-                                let totalPresent = 0;
-                                let totalCount = 0;
+    /** null을 돌려주면 화면에 '-'로 남기고 상태 줄에 일부 실패를 알린다. */
+    async function settle(loader) {
+        try {
+            return await loader();
+        } catch (error) {
+            window.AppLog?.error('홈 지표 로드 실패:', error);
+            return null;
+        }
+    }
 
-                                for (let dayOffset = 0; dayOffset < rangeDays; dayOffset += 1) {
-                                    const date = new Date(startDateObj);
-                                    date.setDate(startDateObj.getDate() + dayOffset);
-                                    const dateStr = this.toDateString(date);
+    async function principalAttendanceRate() {
+        const stats = await window.Api.get('/api/v1/dashboard/statistics');
+        const rate = period === 'month' ? stats.attendanceRate30Days : stats.attendanceRate7Days;
+        return Number.isFinite(rate) ? rate : null;
+    }
 
-                                    const responses = await Promise.all(
-                                        classrooms.map(c =>
-                                            fetch(`/api/v1/attendance/daily?date=${dateStr}&classroomId=${c.id}`, { credentials: 'same-origin' })
-                                                .then(resp => resp.ok ? resp.json().catch(() => ({})) : null)
-                                        )
-                                    );
+    async function scopedAttendanceRate(range) {
+        const summary = await window.Api.get('/api/v1/attendance/dashboard-summary', range);
+        return Number.isFinite(summary?.attendanceRate) ? summary.attendanceRate : null;
+    }
 
-                                    responses.forEach((payload) => {
-                                        if (!payload) return;
-                                        const list = payload.data || [];
-                                        if (list.length === 0) return;
-                                        const present = list.filter(row => row.status === 'PRESENT' || row.status === 'LATE').length;
-                                        totalPresent += present;
-                                        totalCount += list.length;
-                                    });
-                                }
+    /** 요약 API를 쓸 수 없을 때만 반별 일일 출결을 모아 계산한다. 요청 수가 많으므로 마지막 수단이다. */
+    async function attendanceRateFromDailyRecords(range) {
+        const classrooms = await window.Api.get('/api/v1/classrooms', { kindergartenId });
+        if (!classrooms?.length) return null;
 
-                                this.stats.attendanceRate = totalCount > 0 ? Math.round((totalPresent / totalCount) * 100) : 0;
-                            }
-                        }
-                    }
+        let present = 0;
+        let total = 0;
+        for (const date of eachDate(range)) {
+            const daily = await Promise.all(classrooms.map((classroom) =>
+                window.Api.get('/api/v1/attendance/daily', { date, classroomId: classroom.id }).catch(() => [])));
+            daily.flat().forEach((record) => {
+                total += 1;
+                if (record.status === 'PRESENT' || record.status === 'LATE') present += 1;
+            });
+        }
+        return total > 0 ? (present / total) * 100 : 0;
+    }
 
-                    this.stats.applicationsPending = 0;
-                    if (me.data.role === 'PRINCIPAL' || me.data.role === 'TEACHER') {
-                        const kidRes = await fetch(`/api/v1/kid-applications/pending?kindergartenId=${kindergartenId}`, { credentials: 'same-origin' });
-                        if (kidRes.ok) {
-                            const kidData = await kidRes.json().catch(() => ({}));
-                            this.stats.applicationsPending = (kidData.data || []).length;
-                        }
-                    }
+    async function attendanceRate(range) {
+        if (role === 'PRINCIPAL') {
+            const rate = await settle(principalAttendanceRate);
+            if (rate !== null) return rate;
+        } else {
+            const rate = await settle(() => scopedAttendanceRate(range));
+            if (rate !== null) return rate;
+        }
+        return settle(() => attendanceRateFromDailyRecords(range));
+    }
 
-                    if (me.data.role === 'PRINCIPAL') {
-                        const teacherRes = await fetch(`/api/v1/kindergarten-applications/pending?kindergartenId=${kindergartenId}`, { credentials: 'same-origin' });
-                        if (teacherRes.ok) {
-                            const teacherData = await teacherRes.json().catch(() => ({}));
-                            this.stats.applicationsPending += (teacherData.data || []).length;
-                        }
-                    }
+    async function pendingApplications() {
+        if (!isStaff) {
+            const mine = await window.Api.get('/api/v1/kid-applications/my');
+            return (mine || []).filter((application) => ACTIVE_PARENT_APPLICATION.has(application.status)).length;
+        }
+        const kidApplications = await window.Api.get('/api/v1/kid-applications/pending', { kindergartenId });
+        let count = (kidApplications || []).length;
+        if (role === 'PRINCIPAL') {
+            const teacherApplications = await window.Api.get('/api/v1/kindergarten-applications/pending', { kindergartenId });
+            count += (teacherApplications || []).length;
+        }
+        return count;
+    }
 
-                    const annRes = await fetch(`/api/v1/announcements?kindergartenId=${kindergartenId}&page=0&size=200`, { credentials: 'same-origin' });
-                    if (annRes.ok) {
-                        const payload = await annRes.json().catch(() => ({}));
-                        this.stats.announcements = (payload.data?.content || []).filter(item => {
-                            return item.createdAt && item.createdAt.slice(0, 10) >= startDate && item.createdAt.slice(0, 10) <= endDate;
-                        }).length;
-                    }
-                } catch (error) {
-                    window.AppLog?.error('대시보드 통계 로드 실패:', error);
-                } finally {
-                    this.loading = false;
-                }
-            }
-        }));
+    async function recentNotepads(range) {
+        const result = await window.Api.get('/api/v1/notepads', { page: 0, size: 200 });
+        return countCreatedWithin(result?.content, range);
+    }
+
+    async function recentAnnouncements(range) {
+        const result = await window.Api.get('/api/v1/announcements', { kindergartenId, page: 0, size: 200 });
+        return countCreatedWithin(result?.content, range);
+    }
+
+    function renderPeriod() {
+        page.querySelectorAll('[data-period]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.dataset.period === period));
+        });
+        page.querySelectorAll('[data-period-label]').forEach((element) => {
+            element.textContent = PERIODS[period].label;
+        });
+    }
+
+    async function load() {
+        if (loading) return;
+        if (!kindergartenId) {
+            setText('homeStatus', '소속 유치원이 정해지면 지표가 표시됩니다.');
+            return;
+        }
+
+        loading = true;
+        page.setAttribute('aria-busy', 'true');
+        setText('homeStatus', '지표를 불러오는 중입니다.');
+        const range = dateRange(PERIODS[period].days);
+
+        try {
+            const [rate, applications, notepads, announcements] = await Promise.all([
+                attendanceRate(range),
+                settle(pendingApplications),
+                settle(() => recentNotepads(range)),
+                settle(() => recentAnnouncements(range))
+            ]);
+
+            setText('statAttendanceRate', rate === null ? '-' : String(Math.round(rate)));
+            setText('statApplicationsPending', applications);
+            setText('statNotepads', notepads);
+            setText('statAnnouncements', announcements);
+
+            const failed = [rate, applications, notepads, announcements].some((value) => value === null);
+            const updatedAt = window.AppTime.formatTime(new Date(), { hour: '2-digit', minute: '2-digit' });
+            setText('homeStatus', failed
+                ? `일부 지표를 불러오지 못했습니다 · ${updatedAt}`
+                : `마지막 갱신 ${updatedAt}`);
+        } finally {
+            loading = false;
+            page.setAttribute('aria-busy', 'false');
+        }
+    }
+
+    page.querySelectorAll('[data-period]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const next = button.dataset.period;
+            if (next === period || loading || !PERIODS[next]) return;
+            period = next;
+            renderPeriod();
+            load();
+        });
     });
 
+    document.body.addEventListener('dashboard-stats-changed', load);
+
+    renderPeriod();
+    load();
 })();

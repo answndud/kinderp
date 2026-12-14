@@ -1,384 +1,263 @@
-document.addEventListener('alpine:init', () => {
-            Alpine.data('classroomLoader', () => ({
-                classrooms: [],
-                async init() {
-                    try {
-                        const res = await fetch('/api/v1/members/me', { credentials: 'same-origin' });
-                        if (!res.ok) return;
-                        const me = await res.json().catch(() => ({}));
-                        if (!me.success || !me.data) return;
-                        const kindergartenId = me.data.kindergartenId;
-                        if (!kindergartenId) return;
+(() => {
+    const page = document.getElementById('attendance-page');
+    if (!page) return;
 
-                        const classroomsRes = await fetch(`/api/v1/classrooms?kindergartenId=${kindergartenId}`, { credentials: 'same-origin' });
-                        if (classroomsRes.ok) {
-                            const d = await classroomsRes.json().catch(() => ({}));
-                            this.classrooms = Array.isArray(d.data) ? d.data : (d.data?.content || []);
+    const userRole = page.dataset.role || '';
+    const isStaff = userRole === 'PRINCIPAL' || userRole === 'TEACHER';
+    // 학부모 화면은 parent-attendance.js가 그린다(반 단위 출결에는 다른 가정의 아이가 포함된다).
+    if (!isStaff) return;
+    const dateInput = document.getElementById('selectedDate');
+    const classroomSelect = document.getElementById('classroomFilter');
+    const tableBody = document.getElementById('attendanceBody');
+    const mobileList = document.getElementById('attendanceMobile');
+    const statusLine = document.getElementById('attendanceStatus');
 
-                            if (this.classrooms.length > 0) {
-                                requestAnimationFrame(() => {
-                                    const select = document.getElementById('classroomFilter');
-                                    if (select && !select.value) {
-                                        select.value = String(this.classrooms[0].id);
-                                        if (typeof loadAttendance === 'function') {
-                                            loadAttendance();
-                                        }
-                                    }
-                                });
-                            }
-                            setAttendanceStatus(`${this.classrooms.length}개 반을 불러왔습니다. 날짜와 반을 선택하세요.`);
-                        }
-                    } catch (e) {
-                        setAttendanceStatus('반 목록을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.', true);
-                    }
-                }
-            }));
-        });
+    const STATUSES = ['PRESENT', 'ABSENT', 'LATE', 'EARLY_LEAVE', 'SICK_LEAVE'];
+    const escape = (value) => window.Html.escape(value);
 
-        let loadAttendance = null;
+    function setAttendanceStatus(message, isError = false) {
+        statusLine.textContent = message;
+        statusLine.classList.toggle('text-red-600', isError);
+        statusLine.classList.toggle('text-gray-500', !isError);
+    }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            // Show quick actions for Principal/Teacher
-            const userRole = document.getElementById('attendance-page')?.dataset.role || '';
-            if (userRole === 'PRINCIPAL' || userRole === 'TEACHER') {
-                document.getElementById('quickActions').classList.remove('hidden');
-            }
+    function renderMessage(message, isError = false) {
+        const text = `<p class="empty-state-description${isError ? ' text-red-600' : ''}">${escape(message)}</p>`;
+        tableBody.innerHTML = `<tr><td colspan="7"><div class="empty-state">${text}</div></td></tr>`;
+        mobileList.innerHTML = `<div class="empty-state">${text}</div>`;
+    }
 
-            // Keep the date aligned with the product timezone instead of UTC.
-            const today = window.AppTime.todayInputValue();
-            document.getElementById('selectedDate').value = today;
+    function currentBadge(status) {
+        return status
+            ? window.Labels.badge('attendance', status)
+            : '<span class="badge badge-neutral">미기록</span>';
+    }
 
-            const shiftDate = (value, days) => {
-                const [year, month, day] = value.split('-').map(Number);
-                const date = new Date(Date.UTC(year, month - 1, day + days));
-                return date.toISOString().slice(0, 10);
-            };
+    function statusOptions(selected) {
+        return STATUSES
+            .map((value) => `<option value="${value}"${selected === value ? ' selected' : ''}>${escape(window.Labels.text('attendance', value))}</option>`)
+            .join('');
+    }
 
-            // Date navigation
-            document.getElementById('prevDay').addEventListener('click', function() {
-                const dateInput = document.getElementById('selectedDate');
-                dateInput.value = shiftDate(dateInput.value, -1);
-                loadAttendance();
-            });
+    function controls(row, kidName, { compact }) {
+        const width = compact ? 'w-full' : '';
+        const kidId = escape(row.kidId);
+        return {
+            status: `<select aria-label="${kidName} 출결 상태" class="attendance-status select ${compact ? 'w-full' : 'w-28'}" data-kid-id="${kidId}">${statusOptions(row.status || 'PRESENT')}</select>`,
+            dropOff: `<input type="time" aria-label="${kidName} 등원 시간" class="drop-off-time input ${compact ? 'w-full' : 'w-32'}" data-kid-id="${kidId}" value="${escape(row.dropOffTime || '')}">`,
+            pickUp: `<input type="time" aria-label="${kidName} 하원 시간" class="pick-up-time input ${compact ? 'w-full' : 'w-32'}" data-kid-id="${kidId}" value="${escape(row.pickUpTime || '')}">`,
+            note: `<input type="text" aria-label="${kidName} 출결 메모" class="attendance-note input ${width || 'w-48'}" data-kid-id="${kidId}" placeholder="결석·지각 사유" value="${escape(row.note || '')}">`,
+            save: `<button type="button" data-action="saveAttendance" data-kid-id="${kidId}" class="btn btn-primary btn-sm${compact ? ' btn-block' : ''}">저장</button>`
+        };
+    }
 
-            document.getElementById('nextDay').addEventListener('click', function() {
-                const dateInput = document.getElementById('selectedDate');
-                dateInput.value = shiftDate(dateInput.value, 1);
-                loadAttendance();
-            });
+    function renderTableRow(row) {
+        const kidName = escape(row.kidName || '이름 없음');
+        const c = controls(row, kidName, { compact: false });
+        return `<tr data-attendance-row="${escape(row.kidId)}">
+            <td class="cell-primary whitespace-nowrap">${kidName}</td>
+            <td data-current-status>${currentBadge(row.status)}</td>
+            <td>${c.status}</td>
+            <td>${c.dropOff}</td>
+            <td>${c.pickUp}</td>
+            <td>${c.note}</td>
+            <td class="text-right">${c.save}</td>
+        </tr>`;
+    }
 
-            document.getElementById('selectedDate').addEventListener('change', function() {
-                loadAttendance();
-            });
+    function renderMobileRow(row) {
+        const kidName = escape(row.kidName || '이름 없음');
+        const c = controls(row, kidName, { compact: true });
+        return `<div class="space-y-3 px-5 py-4" data-attendance-row="${escape(row.kidId)}">
+            <div class="flex items-center justify-between gap-3">
+                <p class="cell-primary">${kidName}</p>
+                <span data-current-status>${currentBadge(row.status)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div class="col-span-2">${c.status}</div>
+                ${c.dropOff}
+                ${c.pickUp}
+                <div class="col-span-2">${c.note}</div>
+            </div>
+            ${c.save}
+        </div>`;
+    }
 
-            document.getElementById('classroomFilter').addEventListener('change', function() {
-                loadAttendance();
-            });
+    function summarize(rows) {
+        const counts = rows.reduce((acc, row) => {
+            const key = row.status || 'NONE';
+            acc[key] = (acc[key] || 0) + 1;
+            return acc;
+        }, {});
+        const attended = (counts.PRESENT || 0) + (counts.LATE || 0);
+        const parts = [`${rows.length}명`, `출석·지각 ${attended}명`];
+        if (counts.ABSENT || counts.SICK_LEAVE) parts.push(`결석·병결 ${(counts.ABSENT || 0) + (counts.SICK_LEAVE || 0)}명`);
+        if (counts.NONE) parts.push(`미기록 ${counts.NONE}명`);
+        parts.push(`마지막 갱신 ${window.AppTime.formatTime(new Date(), { hour: '2-digit', minute: '2-digit' })}`);
+        return parts.join(' · ');
+    }
 
-            // Load attendance via API
-            loadAttendance = async function() {
-                const date = document.getElementById('selectedDate').value;
-                const classroomId = document.getElementById('classroomFilter').value;
-                const tbody = document.getElementById('attendanceBody');
-                const mobileTbody = document.getElementById('attendanceMobile');
+    async function loadAttendance() {
+        const date = dateInput.value;
+        const classroomId = classroomSelect.value;
+        if (!classroomId) {
+            setAttendanceStatus('반을 선택하면 원생별 출결을 확인할 수 있습니다.');
+            renderMessage('반을 선택하면 출결 목록이 표시됩니다.');
+            return;
+        }
 
-                // 반 단위 출결에는 다른 가정의 아이 정보가 포함되므로 학부모에게는 제공하지 않는다.
-                if (userRole === 'PARENT') {
-                    const parentNotice = '반 전체 출결은 교직원만 볼 수 있습니다. 자녀 출결은 출결 요청 화면에서 확인할 수 있습니다.';
-                    setAttendanceStatus(parentNotice);
-                    tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">${parentNotice}</td></tr>`;
-                    if (mobileTbody) {
-                        mobileTbody.innerHTML = `<div class="rounded-xl border border-gray-200 bg-white px-5 py-8 text-center text-sm text-gray-500">${parentNotice}</div>`;
-                    }
-                    return;
-                }
+        setAttendanceStatus('출결 목록을 불러오는 중입니다.');
+        let rows;
+        try {
+            const data = await window.Api.get('/api/v1/attendance/daily', { date, classroomId });
+            rows = Array.isArray(data) ? data : [];
+        } catch (error) {
+            setAttendanceStatus(error.message || '출결 목록을 불러오지 못했습니다.', true);
+            renderMessage('출결 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', true);
+            return;
+        }
 
-                if (!classroomId) {
-                    setAttendanceStatus('반을 선택하면 원생별 출결을 확인할 수 있습니다.');
-                    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">반을 선택하면 출결 목록이 표시됩니다.</td></tr>';
-                    if (mobileTbody) {
-                        mobileTbody.innerHTML = '<div class="rounded-xl border border-gray-200 bg-white px-5 py-8 text-center text-sm text-gray-500">반을 선택하면 오늘 출결을 바로 기록할 수 있습니다.</div>';
-                    }
-                    return;
-                }
+        if (rows.length === 0) {
+            setAttendanceStatus('선택한 반에 표시할 출결 대상이 없습니다.');
+            renderMessage('선택한 반에 표시할 출결 대상이 없습니다.');
+            return;
+        }
 
-                let rows = [];
+        setAttendanceStatus(summarize(rows));
+        tableBody.innerHTML = rows.map(renderTableRow).join('');
+        mobileList.innerHTML = rows.map(renderMobileRow).join('');
+    }
 
-                try {
-                    const response = await fetch(`/api/v1/attendance/daily?date=${date}&classroomId=${classroomId}`, {
-                        credentials: 'same-origin'
-                    });
-                    const data = await response.json().catch(() => ({}));
-                    rows = Array.isArray(data.data) ? data.data : [];
-
-                    if (!data.success || rows.length === 0) {
-                        setAttendanceStatus('선택한 반에 표시할 출결 대상이 없습니다.');
-                        tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">선택한 반에 표시할 출결 대상이 없습니다.</td></tr>';
-                        if (mobileTbody) {
-                            mobileTbody.innerHTML = '<div class="rounded-xl border border-gray-200 bg-white px-5 py-8 text-center text-sm text-gray-500">선택한 반에 표시할 출결 대상이 없습니다.</div>';
-                        }
-                        return;
-                    }
-
-                    const statusCount = rows.reduce((count, row) => {
-                        const key = row.status || 'PRESENT';
-                        count[key] = (count[key] || 0) + 1;
-                        return count;
-                    }, {});
-                    const presentCount = (statusCount.PRESENT || 0) + (statusCount.LATE || 0);
-                    setAttendanceStatus(`${rows.length}명 · 출석/지각 ${presentCount}명 · 마지막 갱신 ${window.AppTime.formatTime(new Date(), { hour: '2-digit', minute: '2-digit' })}`);
-
-                    tbody.innerHTML = rows.map(row => {
-                        const statusMap = {
-                            PRESENT: '출석',
-                            ABSENT: '결석',
-                            LATE: '지각',
-                            EARLY_LEAVE: '조퇴',
-                            SICK_LEAVE: '병결'
-                        };
-                        const selectedStatus = row.status || 'PRESENT';
-                        const statusOptions = Object.entries(statusMap)
-                            .map(([value, label]) => `<option value="${value}" ${selectedStatus === value ? 'selected' : ''}>${label}</option>`)
-                            .join('');
-
-                        const dropOffTime = row.dropOffTime || '';
-                        const pickUpTime = row.pickUpTime || '';
-                        const note = row.note || '';
-                        const safeKidName = escapeHtml(row.kidName || '이름 없음');
-                        const safeNote = escapeHtml(note);
-                        const kidInitial = safeKidName ? safeKidName.charAt(0) : '?';
-
-                        return `
-                            <tr class="hover:bg-gray-50 lg:table-row" data-attendance-row="${row.kidId}">
-                                <td class="px-6 py-4">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
-                                            <span class="text-sm font-semibold text-primary-700">${kidInitial}</span>
-                                        </div>
-                                        <div>
-                                            <p class="font-medium text-gray-900">${safeKidName}</p>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 text-center">
-                                    <select aria-label="${safeKidName} 출결 상태" class="attendance-status h-10 px-3 border border-gray-200 rounded-lg text-sm" data-kid-id="${row.kidId}">
-                                        ${statusOptions}
-                                    </select>
-                                </td>
-                                <td class="px-6 py-4 text-center">
-                                        <input type="time" aria-label="${safeKidName} 등원 시간" class="drop-off-time h-10 px-3 border border-gray-200 rounded-lg text-sm" data-kid-id="${row.kidId}" value="${escapeHtml(dropOffTime)}">
-                                </td>
-                                <td class="px-6 py-4 text-center">
-                                        <input type="time" aria-label="${safeKidName} 하원 시간" class="pick-up-time h-10 px-3 border border-gray-200 rounded-lg text-sm" data-kid-id="${row.kidId}" value="${escapeHtml(pickUpTime)}">
-                                </td>
-                                <td class="px-6 py-4 text-center">
-                                    <input type="text" aria-label="${safeKidName} 출결 메모" class="attendance-note h-10 w-44 px-3 border border-gray-200 rounded-lg text-sm" data-kid-id="${row.kidId}" placeholder="메모" value="${safeNote}">
-                                </td>
-                                <td class="px-6 py-4 text-center">
-                                    <button type="button" data-action="saveAttendance" data-kid-id="${row.kidId}" class="min-h-10 px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-semibold hover:bg-primary-700 transition-colors">
-                                        저장
-                                    </button>
-                                </td>
-                            </tr>
-                        `;
-                    }).join('');
-                } catch (error) {
-                    setAttendanceStatus('출결 목록을 불러오지 못했습니다. 네트워크 상태를 확인하세요.', true);
-                    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-red-600">출결 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</td></tr>';
-                    if (mobileTbody) {
-                        mobileTbody.innerHTML = '<div class="rounded-xl border border-red-200 bg-red-50 px-5 py-8 text-center text-sm text-red-700">출결 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
-                    }
-                    return;
-                }
-
-                if (mobileTbody) {
-                    mobileTbody.innerHTML = rows.map(row => {
-                        const statusMap = {
-                            PRESENT: '출석',
-                            ABSENT: '결석',
-                            LATE: '지각',
-                            EARLY_LEAVE: '조퇴',
-                            SICK_LEAVE: '병결'
-                        };
-                        const selectedStatus = row.status || 'PRESENT';
-                        const statusOptions = Object.entries(statusMap)
-                            .map(([value, label]) => `<option value="${value}" ${selectedStatus === value ? 'selected' : ''}>${label}</option>`)
-                            .join('');
-
-                        const dropOffTime = row.dropOffTime || '';
-                        const pickUpTime = row.pickUpTime || '';
-                        const note = row.note || '';
-                        const safeKidName = escapeHtml(row.kidName || '이름 없음');
-                        const safeNote = escapeHtml(note);
-                        const kidInitial = safeKidName ? safeKidName.charAt(0) : '?';
-
-                        return `
-                            <div class="rounded-xl border border-gray-200 bg-white p-4" data-attendance-row="${row.kidId}">
-                                <div class="flex items-center gap-3 mb-4">
-                                    <div class="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center">
-                                        <span class="text-sm font-semibold text-primary-700">${kidInitial}</span>
-                                    </div>
-                                    <div>
-                                        <p class="font-semibold text-gray-900">${safeKidName}</p>
-                                        <p class="text-sm text-gray-500">오늘 출결 상태를 확인해 주세요.</p>
-                                    </div>
-                                </div>
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-gray-700 mb-2">상태</label>
-                                        <select aria-label="${safeKidName} 출결 상태" class="attendance-status h-11 w-full px-3 border border-gray-200 rounded-lg text-sm" data-kid-id="${row.kidId}">
-                                            ${statusOptions}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-gray-700 mb-2">등원 시간</label>
-                                            <input type="time" aria-label="${safeKidName} 등원 시간" class="drop-off-time h-11 w-full px-3 border border-gray-200 rounded-lg text-sm" data-kid-id="${row.kidId}" value="${escapeHtml(dropOffTime)}">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-gray-700 mb-2">하원 시간</label>
-                                            <input type="time" aria-label="${safeKidName} 하원 시간" class="pick-up-time h-11 w-full px-3 border border-gray-200 rounded-lg text-sm" data-kid-id="${row.kidId}" value="${escapeHtml(pickUpTime)}">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-gray-700 mb-2">메모</label>
-                                        <input type="text" aria-label="${safeKidName} 출결 메모" class="attendance-note h-11 w-full px-3 border border-gray-200 rounded-lg text-sm" data-kid-id="${row.kidId}" placeholder="결석/지각 사유" value="${safeNote}">
-                                    </div>
-                                </div>
-                                <button type="button" data-action="saveAttendance" data-kid-id="${row.kidId}" class="mt-4 min-h-11 w-full px-4 py-3 bg-primary-600 text-white rounded-lg text-sm font-semibold hover:bg-primary-700 transition-colors">
-                                    저장
-                                </button>
-                            </div>
-                        `;
-                    }).join('');
-                }
-            };
-        });
-
-        async function showBulkModal(type) {
-            const date = document.getElementById('selectedDate').value;
-            const classroomId = document.getElementById('classroomFilter').value;
-
-            if (!classroomId) {
-                await UI.alert({
-                    title: '반 선택 필요',
-                    text: '일괄 변경하려면 먼저 반을 선택해 주세요.',
-                    icon: 'warning'
-                });
+    async function loadClassrooms() {
+        try {
+            const me = await window.Api.get('/api/v1/members/me');
+            if (!me?.kindergartenId) {
+                classroomSelect.innerHTML = '<option value="">소속 유치원이 없습니다</option>';
                 return;
             }
-
-            const typeLabels = {
-                present: '전체 출석',
-                absent: '전체 결석'
-            };
-            const statusMap = {
-                present: 'PRESENT',
-                absent: 'ABSENT'
-            };
-
-            let note = '';
-            if (type === 'absent') {
-                const result = await UI.promptTextarea({
-                    title: '결석 사유',
-                    label: '결석 사유를 입력해 주세요',
-                    placeholder: '예) 개인 사정, 병결 등',
-                    confirmText: '적용',
-                    cancelText: '취소'
-                });
-                if (!result.isConfirmed) return;
-                note = result.value || '';
-            } else {
-                const ok = await UI.confirm({
-                    title: typeLabels[type],
-                    text: `${date}에 모든 원생의 출석을 ${typeLabels[type].replace('전체 ', '')} 처리하시겠습니까?`,
-                    confirmText: '확인',
-                    cancelText: '취소',
-                    icon: 'question'
-                });
-                if (!ok) return;
+            const data = await window.Api.get('/api/v1/classrooms', { kindergartenId: me.kindergartenId });
+            const classrooms = Array.isArray(data) ? data : (data?.content || []);
+            classroomSelect.replaceChildren(new Option(classrooms.length ? '반을 선택하세요' : '등록된 반이 없습니다', ''));
+            classrooms.forEach((classroom) => classroomSelect.add(new Option(classroom.name, classroom.id)));
+            if (classrooms.length > 0) {
+                classroomSelect.value = String(classrooms[0].id);
             }
+        } catch (error) {
+            classroomSelect.innerHTML = '<option value="">반 목록을 불러오지 못했습니다</option>';
+            setAttendanceStatus('반 목록을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.', true);
+            throw error;
+        }
+    }
 
-            try {
-                const status = statusMap[type];
-                const response = await fetch('/api/v1/attendance/bulk', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({
-                        classroomId: Number(classroomId),
-                        date: date,
-                        status: status,
-                        note: note || null
-                    })
-                });
+    function shiftDate(value, days) {
+        const [year, month, day] = value.split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day + days));
+        return date.toISOString().slice(0, 10);
+    }
 
-                if (!response.ok) {
-                    const error = await response.json().catch(() => ({}));
-                    await UI.error(error.message || '일괄 처리에 실패했습니다.');
-                    return;
-                }
-
-                await UI.success(`${typeLabels[type]}이 완료되었습니다.`);
-                loadAttendance();
-            } catch (error) {
-                await UI.error(error.message || '요청 처리 중 오류가 발생했습니다.');
-            }
+    async function showBulkModal(type) {
+        const date = dateInput.value;
+        const classroomId = classroomSelect.value;
+        if (!classroomId) {
+            window.Toast.error('일괄 변경하려면 먼저 반을 선택해 주세요.');
+            return;
         }
 
-        function escapeHtml(value) {
-            return String(value ?? '')
-                .replaceAll('&', '&amp;')
-                .replaceAll('<', '&lt;')
-                .replaceAll('>', '&gt;')
-                .replaceAll('"', '&quot;')
-                .replaceAll("'", '&#39;');
+        const label = type === 'absent' ? '결석' : '출석';
+        let note = '';
+        if (type === 'absent') {
+            const result = await window.UI.promptTextarea({
+                title: '전체 결석 처리',
+                label: `${date} 이 반 원생 전체를 결석으로 기록합니다. 사유를 입력해 주세요.`,
+                placeholder: '예) 개인 사정, 병결 등',
+                confirmText: '적용',
+                cancelText: '취소'
+            });
+            if (!result.isConfirmed) return;
+            note = result.value || '';
+        } else {
+            const ok = await window.UI.confirm({
+                title: '전체 출석 처리',
+                text: `${date} 이 반 원생 전체를 출석으로 기록할까요?`,
+                confirmText: '적용',
+                cancelText: '취소',
+                icon: 'question'
+            });
+            if (!ok) return;
         }
 
-        function setAttendanceStatus(message, isError = false) {
-            const status = document.getElementById('attendanceStatus');
-            if (!status) return;
-            status.textContent = message;
-            status.classList.toggle('text-red-600', isError);
-            status.classList.toggle('text-gray-500', !isError);
-        }
-
-        async function saveAttendance(kidId, trigger) {
-            const date = document.getElementById('selectedDate').value;
-            const scope = trigger?.closest('[data-attendance-row]') || document.querySelector(`[data-attendance-row="${kidId}"]`);
-            if (!scope) {
-                await UI.error('저장할 출결 행을 찾지 못했습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.');
-                return;
-            }
-
-            const status = scope.querySelector('.attendance-status').value;
-            const dropOffTime = scope.querySelector('.drop-off-time').value;
-            const pickUpTime = scope.querySelector('.pick-up-time').value;
-            const note = scope.querySelector('.attendance-note').value;
-
-            const data = {
-                kidId: kidId,
-                date: date,
-                status: status,
-                dropOffTime: dropOffTime || null,
-                pickUpTime: pickUpTime || null,
+        try {
+            await window.Api.post('/api/v1/attendance/bulk', {
+                classroomId: Number(classroomId),
+                date,
+                status: type === 'absent' ? 'ABSENT' : 'PRESENT',
                 note: note || null
-            };
-
-            try {
-                const response = await fetch('/api/v1/attendance/upsert', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(data)
-                });
-
-                if (response.ok) {
-                    await UI.success('출결 정보를 저장했습니다.');
-                } else {
-                    const error = await response.json().catch(() => ({}));
-                    await UI.error(error.message || '저장에 실패했습니다.');
-                }
-            } catch (error) {
-                await UI.error(error.message || '요청 처리 중 오류가 발생했습니다.');
-            }
+            });
+            window.Toast.success(`전체 ${label} 처리를 완료했습니다.`);
+            await loadAttendance();
+        } catch (error) {
+            window.Toast.error(error.message || '일괄 처리에 실패했습니다.');
         }
+    }
+
+    async function saveAttendance(kidId, trigger) {
+        const scope = trigger?.closest('[data-attendance-row]') || document.querySelector(`[data-attendance-row="${kidId}"]`);
+        if (!scope) {
+            window.Toast.error('저장할 출결 행을 찾지 못했습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.');
+            return;
+        }
+
+        const status = scope.querySelector('.attendance-status').value;
+        const payload = {
+            kidId,
+            date: dateInput.value,
+            status,
+            dropOffTime: scope.querySelector('.drop-off-time').value || null,
+            pickUpTime: scope.querySelector('.pick-up-time').value || null,
+            note: scope.querySelector('.attendance-note').value || null
+        };
+
+        if (trigger) trigger.disabled = true;
+        try {
+            await window.Api.post('/api/v1/attendance/upsert', payload);
+            document.querySelectorAll(`[data-attendance-row="${kidId}"] [data-current-status]`)
+                .forEach((cell) => { cell.innerHTML = currentBadge(status); });
+            window.Toast.success('출결 정보를 저장했습니다.');
+        } catch (error) {
+            window.Toast.error(error.message || '저장에 실패했습니다.');
+        } finally {
+            if (trigger) trigger.disabled = false;
+        }
+    }
+
+    // app.js의 data-action 디스패처가 이름으로 찾는 전역 핸들러
+    window.showBulkModal = showBulkModal;
+    window.saveAttendance = saveAttendance;
+    window.loadAttendance = loadAttendance;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (isStaff) document.getElementById('quickActions').classList.remove('hidden');
+
+        // 날짜는 UTC가 아니라 서비스 시간대(Asia/Seoul) 기준으로 맞춘다.
+        dateInput.value = window.AppTime.todayInputValue();
+
+        document.getElementById('prevDay').addEventListener('click', () => {
+            dateInput.value = shiftDate(dateInput.value, -1);
+            loadAttendance();
+        });
+        document.getElementById('nextDay').addEventListener('click', () => {
+            dateInput.value = shiftDate(dateInput.value, 1);
+            loadAttendance();
+        });
+        dateInput.addEventListener('change', loadAttendance);
+        classroomSelect.addEventListener('change', loadAttendance);
+
+        try {
+            await loadClassrooms();
+        } catch {
+            renderMessage('반 목록을 불러오지 못했습니다.', true);
+            return;
+        }
+        loadAttendance();
+    });
+})();

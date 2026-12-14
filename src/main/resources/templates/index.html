@@ -1,158 +1,167 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--/*
+  같은 주소(/)에서 로그인 사용자는 앱 레이아웃의 홈을, 방문자는 로그인 전 레이아웃의 소개 화면을 본다.
+  컨트롤러는 그대로 두고 레이아웃만 여기서 고른다.
+*/-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="${currentMember != null} ? ~{layout/app :: layout(~{::title}, ~{::#homePage}, ~{::script})} : ~{layout/auth :: layout(~{::title}, ~{::#landingPage}, ~{})}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>홈 - 유치원 ERP</title>
-
-    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
-    <link rel="stylesheet" th:href="@{/css/custom.css}" href="/css/custom.css">
+    <title th:text="${currentMember != null ? '홈 · KinderP' : 'KinderP · 유치원 운영 관리'}">홈 · KinderP</title>
 </head>
-<body class="bg-gray-50 min-h-screen flex flex-col">
-<header th:replace="~{fragments/header :: header}"></header>
+<body>
+<main id="homePage" class="app-main" th:if="${currentMember != null}"
+      th:with="role=${currentMember.role?.name()}, isStaff=${role == 'PRINCIPAL' or role == 'TEACHER'}"
+      th:attr="data-role=${role},data-kindergarten-id=${currentMember.kindergartenId}">
+    <div class="page-header home-brief section-enter">
+        <div>
+            <p class="page-eyebrow">
+                <span th:text="${currentMember.kindergartenName ?: '소속 유치원 없음'}">유치원</span>
+                · <span th:text="${currentMember.role?.title ?: '구성원'}">역할</span>
+            </p>
+            <h1 class="page-title">안녕하세요, <span th:text="${currentMember.name}">사용자</span>님</h1>
+            <p class="page-description">오늘 확인할 운영 현황과 대기 중인 일을 모았습니다.</p>
+        </div>
+        <div class="flex flex-col items-start gap-1.5 sm:items-end">
+            <div class="btn-group" role="group" aria-label="지표 조회 기간">
+                <button type="button" data-period="week" aria-pressed="true">최근 7일</button>
+                <button type="button" data-period="month" aria-pressed="false">최근 30일</button>
+            </div>
+            <p id="homeStatus" class="text-xs text-gray-500" role="status" aria-live="polite">지표를 불러오는 중입니다.</p>
+        </div>
+    </div>
 
-<main class="app-main" th:if="${currentMember != null}" x-data="dashboardStats" x-init="init">
-    <section class="home-brief section-enter">
-        <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-                <div class="flex items-center gap-3 mb-3">
-                    <span class="w-12 h-12 rounded-xl bg-primary-700 p-2 shadow-sm">
-                        <img th:src="@{/img/logo.svg}" src="/img/logo.svg" alt="KinderCare" class="w-full h-full object-contain" />
+    <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="기간 요약">
+        <a th:href="@{/attendance}" href="/attendance" class="stat">
+            <p class="stat-label">출석률</p>
+            <p class="stat-value"><span id="statAttendanceRate">-</span><span class="text-base font-medium text-gray-500">%</span></p>
+            <p class="stat-meta" data-period-label>최근 7일</p>
+        </a>
+        <a th:href="@{/applications/pending}" href="/applications/pending" class="stat">
+            <p class="stat-label" th:text="${isStaff ? '승인 대기' : '신청 현황'}">승인 대기</p>
+            <p class="stat-value" id="statApplicationsPending">-</p>
+            <p class="stat-meta" th:text="${role == 'PRINCIPAL' ? '입학 신청·교사 지원' : (isStaff ? '처리할 입학 신청' : '진행 중인 입학 신청')}">입학 신청·교사 지원</p>
+        </a>
+        <a th:href="@{/notepad}" href="/notepad" class="stat">
+            <p class="stat-label">새 알림장</p>
+            <p class="stat-value" id="statNotepads">-</p>
+            <p class="stat-meta" data-period-label>최근 7일</p>
+        </a>
+        <a th:href="@{/announcements}" href="/announcements" class="stat">
+            <p class="stat-label">새 공지사항</p>
+            <p class="stat-value" id="statAnnouncements">-</p>
+            <p class="stat-meta" data-period-label>최근 7일</p>
+        </a>
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+        <section class="card lg:col-span-2" aria-labelledby="quick-links-title">
+            <div class="card-header">
+                <div>
+                    <h2 id="quick-links-title" class="card-title">자주 쓰는 업무</h2>
+                    <p class="card-description">바로 이동해 처리하세요.</p>
+                </div>
+            </div>
+            <div class="list">
+                <a th:href="@{/attendance}" href="/attendance" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900" th:text="${isStaff ? '오늘 출결' : '우리 아이 출결'}">오늘 출결</span>
+                        <span class="block text-xs text-gray-500">등·하원 상태를 확인하고 기록합니다.</span>
                     </span>
+                </a>
+                <a th:if="${isStaff}" th:href="@{/kids}" href="/kids" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">원생 관리</span>
+                        <span class="block text-xs text-gray-500">원생 정보와 반 배정을 관리합니다.</span>
+                    </span>
+                </a>
+                <a th:if="${isStaff}" th:href="@{/classrooms}" href="/classrooms" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">반 관리</span>
+                        <span class="block text-xs text-gray-500">반 구성과 담임을 확인합니다.</span>
+                    </span>
+                </a>
+                <a th:if="${isStaff}" th:href="@{/attendance/monthly}" href="/attendance/monthly" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">월간 리포트</span>
+                        <span class="block text-xs text-gray-500">월별 출결 현황을 봅니다.</span>
+                    </span>
+                </a>
+                <a th:href="@{/calendar}" href="/calendar" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">일정 캘린더</span>
+                        <span class="block text-xs text-gray-500">행사와 일정을 확인합니다.</span>
+                    </span>
+                </a>
+                <a th:href="@{/notifications}" href="/notifications" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900">알림 센터</span>
+                        <span class="block text-xs text-gray-500">받은 알림을 모아 봅니다.</span>
+                    </span>
+                </a>
+                <a th:href="@{/applications/pending}" href="/applications/pending" class="row-item">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium text-gray-900" th:text="${isStaff ? '승인/신청' : '신청 현황'}">승인/신청</span>
+                        <span class="block text-xs text-gray-500">입학·교사 지원 상태를 확인합니다.</span>
+                    </span>
+                </a>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="account-title">
+            <div class="card-header">
+                <h2 id="account-title" class="card-title">내 계정</h2>
+                <a th:href="@{/profile}" href="/profile" class="btn btn-ghost btn-sm">프로필</a>
+            </div>
+            <div class="card-body py-2">
+                <dl class="dl">
                     <div>
-                        <p class="text-xs uppercase tracking-[0.16em] text-gray-500">오늘의 운영 요약</p>
-                        <h1 class="text-2xl md:text-3xl font-bold text-gray-900">
-                            안녕하세요, <span class="text-primary-700" th:text="${currentMember.name}">사용자</span>님
-                        </h1>
+                        <dt>이름</dt>
+                        <dd th:text="${currentMember.name}">-</dd>
                     </div>
-                </div>
-
-                <p class="text-gray-600 text-sm md:text-base">운영 현황과 승인 대기 이슈를 한 화면에서 확인하세요.</p>
-                <div class="mt-4 flex flex-wrap items-center gap-2">
-                    <span class="stat-chip" th:text="${currentMember.role != null ? currentMember.role.title : '멤버'}">역할</span>
-                    <span class="stat-chip" data-tone="accent" th:text="${currentMember.status != null ? currentMember.status.description : '상태'}">상태</span>
-                    <span class="stat-chip" th:if="${currentMember.kindergartenName != null}" th:text="${currentMember.kindergartenName}">유치원</span>
-                </div>
+                    <div>
+                        <dt>이메일</dt>
+                        <dd class="break-all" th:text="${currentMember.email}">-</dd>
+                    </div>
+                    <div>
+                        <dt>역할</dt>
+                        <dd th:text="${currentMember.role?.title ?: '-'}">-</dd>
+                    </div>
+                    <div>
+                        <dt>상태</dt>
+                        <dd th:text="${currentMember.status?.description ?: '-'}">-</dd>
+                    </div>
+                </dl>
             </div>
-
-            <div class="home-period w-full lg:w-72">
-                <p class="text-xs text-gray-500 mb-2">지표 조회 기간</p>
-                <div class="flex gap-2">
-                    <button type="button"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-full border"
-                            :class="period === 'week' ? 'bg-primary-100 text-primary-700 border-primary-300' : 'text-gray-600 border-gray-200 hover:text-primary-700'"
-                            @click="setPeriod('week')">
-                        최근 7일
-                    </button>
-                    <button type="button"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-full border"
-                            :class="period === 'month' ? 'bg-primary-100 text-primary-700 border-primary-300' : 'text-gray-600 border-gray-200 hover:text-primary-700'"
-                            @click="setPeriod('month')">
-                        최근 30일
-                    </button>
-                </div>
-                <p class="text-xs text-gray-500 mt-2">기준: Asia/Seoul</p>
-            </div>
-        </div>
-    </section>
-
-    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 mt-5 section-enter">
-        <a href="/kids" class="home-stat">
-            <p class="text-xs text-gray-500">원아 관리</p>
-            <div class="mt-3 flex items-end justify-between">
-                <p class="text-2xl font-bold text-gray-900">원아 보기</p>
-                <span class="text-sm font-semibold text-primary-700" aria-hidden="true">↗</span>
-            </div>
-        </a>
-
-        <a href="/attendance" class="home-stat">
-            <p class="text-xs text-gray-500">출석률</p>
-            <div class="mt-3 flex items-end justify-between">
-                <p class="text-2xl font-bold text-gray-900"><span x-text="stats.attendanceRate">0</span>%</p>
-                <span class="text-sm font-semibold text-primary-700" aria-hidden="true">↗</span>
-            </div>
-        </a>
-
-        <a href="/applications/pending" class="home-stat">
-            <p class="text-xs text-gray-500">승인 대기</p>
-            <div class="mt-3 flex items-end justify-between">
-                <p class="text-2xl font-bold text-gray-900" x-text="stats.applicationsPending">0</p>
-                <span class="text-sm font-semibold text-primary-700" aria-hidden="true">↗</span>
-            </div>
-        </a>
-
-        <a href="/notepad" class="home-stat">
-            <p class="text-xs text-gray-500">새 알림장</p>
-            <div class="mt-3 flex items-end justify-between">
-                <p class="text-2xl font-bold text-gray-900" x-text="stats.notepads">0</p>
-                <span class="text-sm font-semibold text-primary-700" aria-hidden="true">↗</span>
-            </div>
-        </a>
-
-        <a href="/announcements" class="home-stat">
-            <p class="text-xs text-gray-500">공지사항</p>
-            <div class="mt-3 flex items-end justify-between">
-                <p class="text-2xl font-bold text-gray-900" x-text="stats.announcements">0</p>
-                <span class="text-sm font-semibold text-primary-700" aria-hidden="true">↗</span>
-            </div>
-        </a>
-    </section>
-
-    <section class="grid grid-cols-1 lg:grid-cols-5 gap-5 mt-5 section-enter">
-        <a href="/profile" class="lg:col-span-2 app-surface p-6 hover:-translate-y-0.5">
-            <h2 class="text-lg font-bold text-gray-900">내 계정 정보</h2>
-            <div class="mt-4 space-y-3 text-sm">
-                <div class="flex justify-between gap-4 border-b border-gray-100 pb-2">
-                    <span class="text-gray-500">이메일</span>
-                    <span class="font-semibold text-gray-900" th:text="${currentMember.email}">-</span>
-                </div>
-                <div class="flex justify-between gap-4 border-b border-gray-100 pb-2">
-                    <span class="text-gray-500">이름</span>
-                    <span class="font-semibold text-gray-900" th:text="${currentMember.name}">-</span>
-                </div>
-                <div class="flex justify-between gap-4 border-b border-gray-100 pb-2">
-                    <span class="text-gray-500">역할</span>
-                    <span class="font-semibold text-gray-900" th:text="${currentMember.role != null ? currentMember.role.title : '-'}">-</span>
-                </div>
-                <div class="flex justify-between gap-4">
-                    <span class="text-gray-500">상태</span>
-                    <span class="font-semibold text-gray-900" th:text="${currentMember.status != null ? currentMember.status.description : '-'}">-</span>
-                </div>
-            </div>
-        </a>
-
-        <div class="lg:col-span-3 app-surface p-6">
-            <h2 class="text-lg font-bold text-gray-900">빠른 이동</h2>
-            <div class="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3">
-                <a href="/classrooms" class="p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-sm font-semibold text-gray-700">반 관리</a>
-                <a href="/kids" class="p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-sm font-semibold text-gray-700">원생 관리</a>
-                <a href="/attendance/monthly" class="p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-sm font-semibold text-gray-700">월간 리포트</a>
-                <a href="/calendar" class="p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-sm font-semibold text-gray-700">일정 캘린더</a>
-                <a href="/notifications" class="p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-sm font-semibold text-gray-700">알림센터</a>
-                <a href="/applications/pending" class="p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-sm font-semibold text-gray-700">승인/신청</a>
-            </div>
-        </div>
-    </section>
+        </section>
+    </div>
 </main>
 
-<main class="app-main" th:if="${currentMember == null}">
-    <section class="app-surface p-8 md:p-12 section-enter">
-        <p class="text-xs uppercase tracking-[0.16em] text-gray-500">KinderP</p>
-        <h1 class="mt-3 text-3xl md:text-5xl font-bold text-gray-900 leading-tight">유치원 운영을 더 단순하게</h1>
-        <p class="mt-4 text-gray-600 max-w-2xl">회원가입 후 역할별 워크플로우에 맞춰 출결, 알림장, 공지, 승인 관리를 한 곳에서 처리할 수 있습니다.</p>
-        <div class="mt-7 flex flex-wrap gap-3">
-            <a href="/login" class="px-5 py-3 rounded-xl text-sm font-semibold bg-primary-700 text-white hover:bg-primary-800">로그인</a>
-            <a href="/signup" class="px-5 py-3 rounded-xl text-sm font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50">회원가입</a>
+<main id="landingPage" th:if="${currentMember == null}" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+    <div class="max-w-2xl">
+        <p class="page-eyebrow">KinderP · 유치원 운영 관리</p>
+        <h1 class="text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">유치원 운영을 더 단순하게</h1>
+        <p class="mt-4 text-base text-gray-600">원장·교사·학부모가 역할에 맞는 화면에서 출결, 알림장, 공지, 입학·교사 승인을 한 곳에서 처리합니다.</p>
+        <div class="mt-8 flex flex-wrap gap-2">
+            <a th:href="@{/login}" href="/login" class="btn btn-primary btn-lg">로그인</a>
+            <a th:href="@{/signup}" href="/signup" class="btn btn-secondary btn-lg">회원가입</a>
         </div>
-    </section>
+    </div>
+
+    <dl class="mt-16 grid gap-6 border-t border-gray-200 pt-8 sm:grid-cols-3">
+        <div>
+            <dt class="text-sm font-semibold text-gray-900">출결</dt>
+            <dd class="mt-1 text-sm text-gray-600">반별 등·하원 기록과 보호자의 정정 요청을 한 흐름으로 처리합니다.</dd>
+        </div>
+        <div>
+            <dt class="text-sm font-semibold text-gray-900">알림장·공지</dt>
+            <dd class="mt-1 text-sm text-gray-600">아이별 알림장과 원 전체 공지를 보내고 열람 여부를 확인합니다.</dd>
+        </div>
+        <div>
+            <dt class="text-sm font-semibold text-gray-900">승인 관리</dt>
+            <dd class="mt-1 text-sm text-gray-600">입학 신청과 교사 지원을 대기열에서 검토하고 결정합니다.</dd>
+        </div>
+    </dl>
 </main>
-
-<footer th:replace="~{fragments/footer :: footer}"></footer>
-
-<script th:attr="nonce=${cspNonce}" src="/vendor/htmx.min.js"></script>
-<script th:attr="nonce=${cspNonce}" defer src="/vendor/alpine.min.js"></script>
-<script th:attr="nonce=${cspNonce}" src="/vendor/sweetalert2.all.min.js"></script>
-<script th:attr="nonce=${cspNonce}" th:src="@{/js/app.js}"></script>
 
 <script th:attr="nonce=${cspNonce}" th:src="@{/js/pages/dashboard-home.js}" src="/js/pages/dashboard-home.js"></script>
 </body>

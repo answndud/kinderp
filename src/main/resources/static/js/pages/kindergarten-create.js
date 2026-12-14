@@ -3,37 +3,25 @@
     const submitButton = document.getElementById('createKindergartenSubmit');
     if (!form || !submitButton) return;
 
+    const valueOf = (id) => document.getElementById(id).value.trim();
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         submitButton.disabled = true;
 
-        const data = {
-            name: document.getElementById('name').value.trim(),
-            address: document.getElementById('address').value.trim(),
-            phone: document.getElementById('phone').value.trim(),
-            openTime: document.getElementById('openTime').value,
-            closeTime: document.getElementById('closeTime').value
-        };
-
         try {
-            const response = await fetch('/api/v1/kindergartens', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'same-origin',
-                body: JSON.stringify(data)
+            await window.Api.post('/api/v1/kindergartens', {
+                name: valueOf('name'),
+                address: valueOf('address'),
+                phone: valueOf('phone'),
+                openTime: valueOf('openTime'),
+                closeTime: valueOf('closeTime')
             });
-            const result = await response.json().catch(() => ({}));
-
-            if (!response.ok || !result.success) {
-                await UI.error(result.message || '유치원 등록에 실패했습니다.');
-                return;
-            }
-
-            await UI.success('유치원 등록이 완료되었습니다.');
+            // 홈으로 이동하므로 토스트 대신 확인 대화상자로 알린다.
+            await window.UI.success('유치원 등록이 완료되었습니다.');
             window.location.href = '/';
         } catch (error) {
-            await UI.error('유치원 등록 중 오류가 발생했습니다. 네트워크 상태를 확인해 주세요.');
-        } finally {
+            window.Toast.error(error.message || '유치원 등록에 실패했습니다.');
             submitButton.disabled = false;
         }
     });

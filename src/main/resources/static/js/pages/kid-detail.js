@@ -2,152 +2,127 @@
     const page = document.getElementById('kid-detail-page');
     if (!page) return;
 
-    const kidId = page.dataset.kidId;
+    const { Api, Html, Toast, UI } = window;
+    const kidId = Number(page.dataset.kidId);
+    const modal = document.getElementById('parent-manage-modal');
+    let lastFocused = null;
 
-    const fetchKidDetail = async () => {
-        if (!kidId) return null;
-        const response = await fetch(`/api/v1/kids/${encodeURIComponent(kidId)}`, { credentials: 'same-origin' });
-        if (!response.ok) return null;
-        const payload = await response.json().catch(() => ({}));
-        return payload.data || null;
-    };
+    function openModal() {
+        lastFocused = document.activeElement;
+        modal.classList.remove('hidden');
+        document.getElementById('parent-select')?.focus();
+    }
 
-    const fetchAvailableParents = async currentParents => {
-        const currentIds = (currentParents || []).map(parent => parent.parentId);
-        const response = await fetch('/api/v1/members/parents', { credentials: 'same-origin' });
-        if (!response.ok) return [];
-        const payload = await response.json().catch(() => ({}));
-        return (payload.data || []).filter(parent => !currentIds.includes(parent.id));
-    };
+    function closeModal() {
+        modal.classList.add('hidden');
+        lastFocused?.focus?.();
+    }
 
-    const escapeHtml = value => String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    modal?.addEventListener('click', (event) => {
+        if (event.target === modal || event.target.closest('[data-modal-close]')) closeModal();
+    });
 
-    const escapeAttribute = value => escapeHtml(value).replace(/`/g, '&#096;');
+    document.addEventListener('keydown', (event) => {
+        // SweetAlert 확인창이 위에 떠 있으면 그 창이 먼저 Escape를 처리한다.
+        if (event.key !== 'Escape' || document.querySelector('.swal2-container')) return;
+        if (modal && !modal.classList.contains('hidden')) closeModal();
+    });
 
-    const openParentManageModal = async () => {
-        const kidDetail = await fetchKidDetail();
-        if (!kidDetail) {
-            await UI.error('원생 정보를 불러오지 못했습니다.');
+    /** 페이지의 학부모 카드를 서버 렌더링과 같은 마크업으로 다시 그린다. */
+    function renderPageParents(parents) {
+        const container = document.getElementById('kid-parents');
+        if (!container) return;
+        if (!parents.length) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <p class="empty-state-title">연결된 학부모가 없습니다</p>
+                    <p class="empty-state-description">학부모 관리에서 보호자를 연결하세요.</p>
+                </div>`;
             return;
         }
+        container.innerHTML = `<div class="list">${parents.map((parent) => `
+            <div class="row-item">
+                <p class="text-sm font-medium text-gray-900">${Html.escape(parent.parentName)}</p>
+                <span class="badge badge-neutral">${Html.escape(parent.relationship)}</span>
+            </div>`).join('')}</div>`;
+    }
 
-        const availableParents = await fetchAvailableParents(kidDetail.parents || []);
-        const parentsHtml = kidDetail.parents?.length
-            ? kidDetail.parents.map(parent => `
-                <div class="flex items-center justify-between border-b border-gray-100 py-2 last:border-0">
-                    <div>
-                        <span class="font-medium text-gray-900">${escapeHtml(parent.parentName)}</span>
-                        <span class="ml-2 text-sm text-gray-600">(${escapeHtml(parent.relationship)})</span>
-                    </div>
-                    <button type="button" data-action="removeParent" data-kid-id="${kidId}" data-id="${parent.parentId}" data-name="${escapeAttribute(parent.parentName)}" class="min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50">
-                        연결 해제
-                    </button>
-                </div>`).join('')
-            : '<div class="py-4 text-center text-gray-500">연결된 학부모가 없습니다.</div>';
+    function renderModalParents(parents) {
+        const list = document.getElementById('parent-list');
+        if (!parents.length) {
+            list.innerHTML = '<p class="px-5 py-3 text-sm text-gray-500">연결된 학부모가 없습니다.</p>';
+            return;
+        }
+        list.innerHTML = parents.map((parent) => `
+            <div class="row-item py-2.5">
+                <div class="min-w-0">
+                    <p class="text-sm font-medium text-gray-900">${Html.escape(parent.parentName)}</p>
+                    <p class="text-xs text-gray-500">${Html.escape(parent.relationship)}</p>
+                </div>
+                <button type="button" data-action="removeParent" data-kid-id="${kidId}" data-id="${parent.parentId}" data-name="${Html.escape(parent.parentName)}" class="btn btn-danger-ghost btn-sm">연결 해제</button>
+            </div>`).join('');
+    }
 
-        const parentOptions = availableParents.length
-            ? availableParents.map(parent => `<option value="${parent.id}">${escapeHtml(parent.name)}</option>`).join('')
-            : '<option value="">추가 가능한 학부모가 없습니다</option>';
+    async function refresh() {
+        const [kid, parents] = await Promise.all([
+            Api.get(`/api/v1/kids/${kidId}`),
+            Api.get('/api/v1/members/parents').catch(() => [])
+        ]);
+        const linked = kid?.parents || [];
+        const linkedIds = linked.map((parent) => parent.parentId);
+        const available = (parents || []).filter((parent) => !linkedIds.includes(parent.id));
 
-        window.Swal.fire({
-            title: '학부모 관리',
-            html: `
-                <div class="text-left space-y-4">
-                    <div>
-                        <div class="mb-2 font-semibold text-gray-900">${escapeHtml(kidDetail.name)} 원생의 학부모</div>
-                        <div id="parent-list">${parentsHtml}</div>
-                    </div>
-                    <div class="border-t border-gray-200 pt-4">
-                        <div class="mb-2 font-medium text-gray-900">학부모 추가</div>
-                        <div class="space-y-2">
-                            <div>
-                                <label for="parent-select" class="mb-1 block text-sm font-medium text-gray-700">학부모 선택 *</label>
-                                <select id="parent-select" required class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-                                    <option value="">선택</option>${parentOptions}
-                                </select>
-                                <p class="mt-1 text-xs text-gray-500">학부모 계정만 목록에 표시됩니다.</p>
-                            </div>
-                            <div>
-                                <label for="relationship-select" class="mb-1 block text-sm font-medium text-gray-700">관계 *</label>
-                                <select id="relationship-select" required class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-                                    <option value="">선택</option>
-                                    <option value="FATHER">아버지</option>
-                                    <option value="MOTHER">어머니</option>
-                                    <option value="GRANDFATHER">할아버지</option>
-                                    <option value="GRANDMOTHER">할머니</option>
-                                    <option value="GUARDIAN">보호자</option>
-                                </select>
-                            </div>
-                            <button type="button" data-action="assignParent" class="min-h-11 w-full rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700">
-                                학부모 추가
-                            </button>
-                        </div>
-                    </div>
-                </div>`,
-            showConfirmButton: false,
-            showCancelButton: true,
-            cancelButtonText: '닫기',
-            customClass: {
-                popup: 'rounded-xl',
-                cancelButton: 'min-h-11 rounded-lg border border-gray-300 px-5 py-2.5 font-semibold text-gray-700 transition-colors hover:bg-gray-50'
-            }
-        });
-    };
+        renderModalParents(linked);
+        renderPageParents(linked);
+        document.getElementById('parent-select').innerHTML = available.length
+            ? '<option value="">선택</option>' + available.map((p) => `<option value="${p.id}">${Html.escape(p.name)}</option>`).join('')
+            : '<option value="">추가할 수 있는 학부모가 없습니다</option>';
+        document.getElementById('relationship-select').value = '';
+    }
 
-    const assignParent = async () => {
+    async function openParentManageModal() {
+        try {
+            await refresh();
+        } catch (error) {
+            Toast.error(error.message || '원생 정보를 불러오지 못했습니다.');
+            return;
+        }
+        openModal();
+    }
+
+    async function assignParent() {
         const parentId = document.getElementById('parent-select')?.value;
         const relationship = document.getElementById('relationship-select')?.value;
         if (!parentId || !relationship) {
-            await UI.error('학부모와 관계를 선택해 주세요.');
+            Toast.error('학부모와 관계를 선택해 주세요.');
             return;
         }
-
-        const response = await fetch(`/api/v1/kids/${encodeURIComponent(kidId)}/parents`, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ parentId: Number(parentId), relationship })
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            await UI.error(payload.message || '학부모 연결에 실패했습니다.');
-            return;
+        try {
+            await Api.post(`/api/v1/kids/${kidId}/parents`, { parentId: Number(parentId), relationship });
+            Toast.success('학부모가 연결되었습니다.');
+            await refresh();
+        } catch (error) {
+            Toast.error(error.message || '학부모 연결에 실패했습니다.');
         }
-        await UI.success('학부모가 연결되었습니다.');
-        window.location.reload();
-    };
+    }
 
-    const removeParent = async (targetKidId, parentId, parentName) => {
+    async function removeParent(targetKidId, parentId, parentName) {
         const confirmed = await UI.confirm({
             title: '학부모 연결 해제',
             text: `${parentName}님의 연결을 해제하시겠습니까?`,
             icon: 'warning',
-            confirmButtonText: '해제',
-            cancelButtonText: '취소',
-            customClass: {
-                confirmButton: 'min-h-11 rounded-lg bg-red-600 px-5 py-2.5 font-semibold text-white hover:bg-red-700',
-                cancelButton: 'min-h-11 rounded-lg border border-gray-300 px-5 py-2.5 font-semibold text-gray-700 hover:bg-gray-50'
-            }
+            confirmText: '해제',
+            cancelText: '취소'
         });
         if (!confirmed) return;
-
-        const response = await fetch(`/api/v1/kids/${encodeURIComponent(targetKidId)}/parents/${encodeURIComponent(parentId)}`, {
-            method: 'DELETE',
-            credentials: 'same-origin'
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            await UI.error(payload.message || '학부모 연결 해제에 실패했습니다.');
-            return;
+        try {
+            await Api.delete(`/api/v1/kids/${targetKidId}/parents/${parentId}`);
+            Toast.success('학부모 연결이 해제되었습니다.');
+            await refresh();
+        } catch (error) {
+            Toast.error(error.message || '학부모 연결 해제에 실패했습니다.');
         }
-        await UI.success('학부모 연결이 해제되었습니다.');
-        window.location.reload();
-    };
+    }
 
     window.openParentManageModal = openParentManageModal;
     window.assignParent = assignParent;

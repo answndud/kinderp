@@ -1,54 +1,43 @@
-// 알림 (공통)
+/**
+ * 알림 (모든 로그인 화면 공통). 레이아웃이 불러온다.
+ * 상단바 배지·드롭다운과 /notifications 목록은 'notifications-changed' 이벤트로 함께 갱신된다.
+ * data-action: Notifications.open / markRead / markAllRead / remove
+ */
 window.Notifications = window.Notifications || {
     _pollTimerId: null,
 
     refresh() {
-        if (window.htmx) {
-            htmx.trigger(document.body, 'notifications-changed');
-        }
+        window.htmx?.trigger(document.body, 'notifications-changed');
     },
 
     startAutoRefresh(intervalMs = 30000) {
-        if (this._pollTimerId) {
-            return;
-        }
+        if (this._pollTimerId) return;
 
         this._pollTimerId = window.setInterval(() => {
-            if (document.visibilityState === 'visible') {
-                this.refresh();
-            }
+            if (document.visibilityState === 'visible') this.refresh();
         }, intervalMs);
 
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                this.refresh();
-            }
+            if (document.visibilityState === 'visible') this.refresh();
         });
-
         window.addEventListener('focus', () => this.refresh());
     },
 
-    async requestJson(url, method, body) {
-        const response = await fetch(url, {
-            method,
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: body ? JSON.stringify(body) : undefined
-        });
-
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            throw new Error(payload.message || '요청이 실패했습니다');
+    async _run(request, failureMessage) {
+        try {
+            await request();
+            this.refresh();
+            return true;
+        } catch (error) {
+            window.Toast?.error(error.message || failureMessage);
+            return false;
         }
-        return payload;
     },
 
     async open(notificationId, linkUrl) {
         if (notificationId) {
-            await this.requestJson(`/api/v1/notifications/${notificationId}/read`, 'PUT');
-            this.refresh();
+            await this._run(() => window.Api.put(`/api/v1/notifications/${encodeURIComponent(notificationId)}/read`),
+                '알림을 읽음 처리하지 못했습니다.');
         }
 
         if (linkUrl && linkUrl !== 'null' && linkUrl !== 'undefined' && linkUrl.trim() !== '') {
@@ -58,22 +47,22 @@ window.Notifications = window.Notifications || {
 
     async markRead(notificationId) {
         if (!notificationId) return;
-        await this.requestJson(`/api/v1/notifications/${notificationId}/read`, 'PUT');
-        this.refresh();
+        await this._run(() => window.Api.put(`/api/v1/notifications/${encodeURIComponent(notificationId)}/read`),
+            '알림을 읽음 처리하지 못했습니다.');
     },
 
     async markAllRead() {
         const ok = await window.UI.confirm({
-            title: '전체 읽음 처리',
-            text: '모든 알림을 읽음 처리할까요?',
-            confirmText: '처리',
-            cancelText: '취소',
-            icon: 'warning'
+            title: '모두 읽음 처리',
+            text: '읽지 않은 알림을 모두 읽음으로 표시할까요?',
+            confirmText: '모두 읽음',
+            cancelText: '취소'
         });
         if (!ok) return;
 
-        await this.requestJson('/api/v1/notifications/read-all', 'PUT');
-        this.refresh();
+        if (await this._run(() => window.Api.put('/api/v1/notifications/read-all'), '알림을 읽음 처리하지 못했습니다.')) {
+            window.Toast?.success('모든 알림을 읽음 처리했습니다.');
+        }
     },
 
     async remove(notificationId) {
@@ -81,19 +70,20 @@ window.Notifications = window.Notifications || {
 
         const ok = await window.UI.confirm({
             title: '알림 삭제',
-            text: '알림을 삭제할까요?',
+            text: '이 알림을 삭제할까요? 삭제한 알림은 되돌릴 수 없습니다.',
             confirmText: '삭제',
             cancelText: '취소',
-            icon: 'warning'
+            danger: true
         });
         if (!ok) return;
 
-        await this.requestJson(`/api/v1/notifications/${notificationId}`, 'DELETE');
-        this.refresh();
+        if (await this._run(() => window.Api.delete(`/api/v1/notifications/${encodeURIComponent(notificationId)}`),
+            '알림을 삭제하지 못했습니다.')) {
+            window.Toast?.success('알림을 삭제했습니다.');
+        }
     }
 };
 
-// 페이지 로드 시 실행
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', () => {
     window.Notifications.startAutoRefresh();
 });

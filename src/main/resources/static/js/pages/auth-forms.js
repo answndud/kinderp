@@ -5,24 +5,21 @@ document.addEventListener('alpine:init', () => {
         isLoading: false,
         error: '',
         showPassword: false,
+        togglePassword() {
+            this.showPassword = !this.showPassword;
+        },
         async handleSubmit() {
             this.isLoading = true;
             this.error = '';
             try {
-                const response = await fetch('/api/v1/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({ email: this.email, password: this.password })
+                // raw: 로그인 실패(401)에서 공통 클라이언트가 /login으로 다시 이동하지 않고 메시지를 보여 주기 위해.
+                await window.Api.request('POST', '/api/v1/auth/login', {
+                    body: { email: this.email, password: this.password },
+                    raw: true
                 });
-                const data = await response.json().catch(() => ({}));
-                if (response.ok && data.success) {
-                    window.location.href = '/';
-                } else {
-                    this.error = data.message || '로그인에 실패했습니다.';
-                }
-            } catch {
-                this.error = '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.';
+                window.location.href = '/';
+            } catch (error) {
+                this.error = error.message || '로그인에 실패했습니다.';
             } finally {
                 this.isLoading = false;
             }
@@ -47,30 +44,24 @@ document.addEventListener('alpine:init', () => {
             this.error = '';
             this.errors = {};
             try {
-                const response = await fetch('/api/v1/auth/signup', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({
-                        email: this.email,
-                        password: this.password,
-                        passwordConfirm: this.passwordConfirm,
-                        name: this.name,
-                        phone: this.phone,
-                        role: this.role
-                    })
+                await window.Api.post('/api/v1/auth/signup', {
+                    email: this.email,
+                    password: this.password,
+                    passwordConfirm: this.passwordConfirm,
+                    name: this.name,
+                    phone: this.phone,
+                    role: this.role
                 });
-                const data = await response.json().catch(() => ({}));
-                if (response.ok && data.success) {
-                    await UI.success('회원가입이 완료되었습니다. 로그인 페이지로 이동합니다.');
-                    window.location.href = '/login';
-                } else if (data.data && typeof data.data === 'object') {
-                    this.errors = data.data;
+                await window.UI.success('회원가입이 완료되었습니다. 로그인 페이지로 이동합니다.');
+                window.location.href = '/login';
+            } catch (error) {
+                const fieldErrors = error.payload?.data;
+                if (fieldErrors && typeof fieldErrors === 'object') {
+                    this.errors = fieldErrors;
+                    this.error = error.message || '입력값을 확인해 주세요.';
                 } else {
-                    this.error = data.message || '회원가입에 실패했습니다.';
+                    this.error = error.message || '회원가입에 실패했습니다.';
                 }
-            } catch {
-                this.error = '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.';
             } finally {
                 this.isLoading = false;
             }

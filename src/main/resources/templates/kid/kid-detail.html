@@ -1,88 +1,138 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::main}, ~{::script})}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>원생 상세 - 유치원 ERP</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
-    <link rel="stylesheet" th:href="@{/css/custom.css}" href="/css/custom.css">
+    <title>원생 상세 · KinderP</title>
 </head>
-<body class="bg-gray-50">
-
-<header th:replace="~{fragments/header :: header}"></header>
-
-<main id="kid-detail-page" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+<body>
+<main id="kid-detail-page" class="app-main"
+      th:with="isPrincipal=${currentMember?.role?.name() == 'PRINCIPAL'}"
       th:attr="data-kid-id=${kid.id}">
-    <div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <nav class="mb-3 text-xs text-gray-500" aria-label="위치">
+        <a th:href="@{/kids}" href="/kids" class="hover:text-gray-900">원생 관리</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-gray-700" th:text="${kid.name}">원생</span>
+    </nav>
+
+    <div class="page-header">
         <div>
-            <p class="mb-2 text-sm font-semibold text-primary-700">원생 프로필</p>
-            <h1 class="text-3xl font-bold text-gray-900" th:text="${kid.name}">원생 상세</h1>
-            <p class="mt-3 text-gray-600">기본 정보, 반 배정, 보호자 연결 상태를 확인합니다.</p>
+            <p class="page-eyebrow">원생 프로필</p>
+            <h1 class="page-title" th:text="${kid.name}">원생 상세</h1>
+            <p class="page-description">
+                <span th:text="${kid.classroomName ?: '반 미배정'}">반</span>
+                · <span th:text="${kid.age} + '세'">나이</span>
+                · <span th:text="${kid.gender?.description ?: '-'}">성별</span>
+            </p>
         </div>
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-            <a th:href="@{'/kids/' + ${kid.id} + '/edit'}" href="/kids/0/edit" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-primary-100 px-4 py-2 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-50">
-                편집
-            </a>
-            <button type="button" data-action="openParentManageModal" class="min-h-11 rounded-lg border border-primary-100 px-4 py-2 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-50">
-                학부모 관리
-            </button>
-            <a href="/kids" class="col-span-2 inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 sm:col-span-1">
-                목록으로
-            </a>
+        <div class="page-actions">
+            <button type="button" th:if="${isPrincipal}" data-action="openParentManageModal" class="btn btn-secondary">학부모 관리</button>
+            <a th:href="@{'/kids/' + ${kid.id} + '/edit'}" href="/kids/0/edit" class="btn btn-primary">정보 수정</a>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section class="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 lg:col-span-2">
-            <h2 class="text-xl font-bold text-gray-900 mb-4">기본 정보</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm text-gray-700">
-                <div class="border-b border-gray-100 pb-3">
-                    <div class="text-xs text-gray-500">이름</div>
-                    <div class="mt-1 font-semibold text-gray-900" th:text="${kid.name}">-</div>
-                </div>
-                <div class="border-b border-gray-100 pb-3">
-                    <div class="text-xs text-gray-500">나이</div>
-                    <div class="mt-1 font-semibold text-gray-900" th:text="${kid.age} + '세'">-</div>
-                </div>
-                <div class="border-b border-gray-100 pb-3">
-                    <div class="text-xs text-gray-500">생년월일</div>
-                    <div class="mt-1 font-semibold text-gray-900" th:text="${kid.birthDate}">-</div>
-                </div>
-                <div class="border-b border-gray-100 pb-3">
-                    <div class="text-xs text-gray-500">성별</div>
-                    <div class="mt-1 font-semibold text-gray-900" th:text="${kid.gender}">-</div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-500">입소일</div>
-                    <div class="mt-1 font-semibold text-gray-900" th:text="${kid.admissionDate}">-</div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-500">배정 반</div>
-                    <div class="mt-1 font-semibold text-primary-700" th:text="${kid.classroomName}">-</div>
-                </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+        <section class="card lg:col-span-2" aria-labelledby="kid-info-title">
+            <div class="card-header">
+                <h2 id="kid-info-title" class="card-title">기본 정보</h2>
+            </div>
+            <div class="card-body py-2">
+                <dl class="dl">
+                    <div>
+                        <dt>이름</dt>
+                        <dd th:text="${kid.name}">-</dd>
+                    </div>
+                    <div>
+                        <dt>나이</dt>
+                        <dd th:text="${kid.age} + '세'">-</dd>
+                    </div>
+                    <div>
+                        <dt>생년월일</dt>
+                        <dd class="tabular-nums" th:text="${kid.birthDate}">-</dd>
+                    </div>
+                    <div>
+                        <dt>성별</dt>
+                        <dd th:text="${kid.gender?.description ?: '-'}">-</dd>
+                    </div>
+                    <div>
+                        <dt>입소일</dt>
+                        <dd class="tabular-nums" th:text="${kid.admissionDate}">-</dd>
+                    </div>
+                    <div>
+                        <dt>배정 반</dt>
+                        <dd th:text="${kid.classroomName ?: '미배정'}">-</dd>
+                    </div>
+                </dl>
             </div>
         </section>
 
-        <section class="bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
-            <h2 class="text-xl font-bold text-gray-900 mb-4">학부모</h2>
-            <div th:if="${kid.parents == null or #lists.isEmpty(kid.parents)}" class="text-sm leading-6 text-gray-500">
-                연결된 학부모가 없습니다. 학부모 관리에서 보호자를 연결하세요.
+        <section class="card" aria-labelledby="kid-parents-title">
+            <div class="card-header">
+                <h2 id="kid-parents-title" class="card-title">학부모</h2>
             </div>
-            <div th:if="${kid.parents != null and !#lists.isEmpty(kid.parents)}" class="divide-y divide-gray-100">
-                <div th:each="parent : ${kid.parents}" class="py-3 text-sm first:pt-0 last:pb-0">
-                    <div>
-                        <div class="font-medium text-gray-900" th:text="${parent.parentName}">-</div>
-                        <div class="text-xs text-gray-500" th:text="${parent.relationship}">-</div>
+            <div id="kid-parents">
+                <div th:if="${kid.parents == null or #lists.isEmpty(kid.parents)}" class="empty-state">
+                    <p class="empty-state-title">연결된 학부모가 없습니다</p>
+                    <p class="empty-state-description" th:if="${isPrincipal}">학부모 관리에서 보호자를 연결하세요.</p>
+                </div>
+                <div th:if="${kid.parents != null and !#lists.isEmpty(kid.parents)}" class="list">
+                    <div th:each="parent : ${kid.parents}" class="row-item">
+                        <p class="text-sm font-medium text-gray-900" th:text="${parent.parentName}">-</p>
+                        <span class="badge badge-neutral" th:text="${parent.relationship}">관계</span>
                     </div>
                 </div>
             </div>
         </section>
     </div>
+
+    <div id="parent-manage-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-manage-title">
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <h2 id="parent-manage-title" class="modal-title">학부모 관리</h2>
+                    <p class="card-description" th:text="${kid.name} + ' 원생'">원생</p>
+                </div>
+                <button type="button" class="icon-button -mr-2" data-modal-close aria-label="닫기">
+                    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div>
+                    <h3 class="label mb-1">연결된 학부모</h3>
+                    <div id="parent-list" class="list -mx-5"></div>
+                </div>
+                <div class="divider"></div>
+                <div class="space-y-3">
+                    <h3 class="label">학부모 추가</h3>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div class="field">
+                            <label for="parent-select" class="label">학부모</label>
+                            <select id="parent-select" class="select" required>
+                                <option value="">선택</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="relationship-select" class="label">관계</label>
+                            <select id="relationship-select" class="select" required>
+                                <option value="">선택</option>
+                                <option value="FATHER">아버지</option>
+                                <option value="MOTHER">어머니</option>
+                                <option value="GRANDFATHER">할아버지</option>
+                                <option value="GRANDMOTHER">할머니</option>
+                                <option value="GUARDIAN">보호자</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="hint">학부모 계정만 목록에 표시됩니다.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close>닫기</button>
+                <button type="button" data-action="assignParent" th:attr="data-id=${kid.id}" class="btn btn-primary">학부모 추가</button>
+            </div>
+        </div>
+    </div>
 </main>
 
-<script th:attr="nonce=${cspNonce}" src="/vendor/sweetalert2.all.min.js"></script>
-<script th:attr="nonce=${cspNonce}" th:src="@{/js/app.js}" src="/js/app.js"></script>
 <script th:attr="nonce=${cspNonce}" th:src="@{/js/pages/kid-detail.js}" src="/js/pages/kid-detail.js"></script>
-
 </body>
 </html>

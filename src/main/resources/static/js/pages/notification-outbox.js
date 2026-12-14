@@ -1,9 +1,15 @@
 (() => {
-    const page = document.getElementById('notification-outbox-page');
-    const summaryEndpoint = page?.dataset.summaryEndpoint || '/api/v1/notification-outbox/summary';
-    const timelineEndpoint = page?.dataset.timelineEndpoint || '/api/v1/notification-outbox';
+    const STATUS_ORDER = ['PENDING', 'PROCESSING', 'DELIVERED', 'DEAD_LETTER'];
+    const COLUMN_COUNT = 9;
 
     document.addEventListener('DOMContentLoaded', () => {
+        const page = document.getElementById('notification-outbox-page');
+        if (!page) return;
+
+        const summaryEndpoint = page.dataset.summaryEndpoint || '/api/v1/notification-outbox/summary';
+        const timelineEndpoint = page.dataset.timelineEndpoint || '/api/v1/notification-outbox';
+        const escape = window.Html.escape;
+
         const statusSummary = document.getElementById('statusSummary');
         const channelSummary = document.getElementById('channelSummary');
         const tableBody = document.getElementById('deadLetterTableBody');
@@ -39,17 +45,21 @@
             nextPageButton.addEventListener('click', () => {
                 if (currentPage + 1 < currentTotalPages) refresh(currentPage + 1);
             });
+            tableBody.addEventListener('click', (event) => {
+                const button = event.target.closest('.retry-button');
+                if (button) retryOutbox(button);
+            });
         }
 
-        async function refresh(page = 0) {
+        async function refresh(pageNumber = 0) {
             if (refreshing) return;
             refreshing = true;
             refreshButton.disabled = true;
             refreshButton.textContent = '갱신 중...';
             hideError();
             try {
-                await Promise.all([loadSummary(), loadTimeline(page)]);
-                lastRefreshedAt.textContent = `마지막 갱신: ${window.AppTime.formatTime(new Date())}`;
+                await Promise.all([loadSummary(), loadTimeline(pageNumber)]);
+                lastRefreshedAt.textContent = `마지막 갱신 ${window.AppTime.formatTime(new Date(), { hour: '2-digit', minute: '2-digit' })}`;
             } finally {
                 refreshing = false;
                 refreshButton.disabled = false;
@@ -59,181 +69,141 @@
 
         async function loadSummary() {
             try {
-                const payload = await fetchJson(summaryEndpoint);
-                renderSummary(payload.data);
+                renderSummary(await window.Api.get(summaryEndpoint));
             } catch (error) {
-                showError(error.message || 'outbox 요약을 불러오지 못했습니다.');
-                return;
+                showError(error.message || '상태 요약을 불러오지 못했습니다.');
+                statusSummary.innerHTML = `
+                    <div class="stat col-span-2 lg:col-span-4">
+                        <p class="stat-label">상태 요약</p>
+                        <p class="stat-meta text-red-700">불러오지 못했습니다.</p>
+                    </div>`;
+                channelSummary.innerHTML = '<p class="px-5 py-4 text-sm text-red-700">불러오지 못했습니다.</p>';
             }
         }
 
-        async function loadTimeline(page) {
-            currentPage = page;
-            tableBody.innerHTML = '<tr><td colspan="9" class="px-6 py-12 text-center text-sm text-gray-500">outbox timeline을 불러오는 중입니다.</td></tr>';
+        async function loadTimeline(pageNumber) {
+            currentPage = pageNumber;
+            tableBody.innerHTML = messageRow('<p class="text-sm text-gray-500">전달 이력을 불러오는 중...</p>');
 
-            const params = new URLSearchParams({
-                page: String(page),
-                size: pageSize.value
-            });
-            if (statusFilter.value) {
-                params.set('status', statusFilter.value);
-            }
-            if (channelFilter.value) {
-                params.set('channel', channelFilter.value);
-            }
-            if (keywordFilter.value.trim()) {
-                params.set('q', keywordFilter.value.trim());
-            }
+            const params = {
+                page: String(pageNumber),
+                size: pageSize.value,
+                status: statusFilter.value,
+                channel: channelFilter.value,
+                q: keywordFilter.value.trim()
+            };
             try {
-                const payload = await fetchJson(`${timelineEndpoint}?${params.toString()}`);
-                renderDeadLetters(payload.data);
+                renderTimeline(await window.Api.get(timelineEndpoint, params));
             } catch (error) {
-                showError(error.message || 'outbox timeline을 불러오지 못했습니다.');
-                tableBody.innerHTML = `
-                    <tr>
-                        <td colspan="9" class="px-6 py-14 text-center">
-                            <p class="text-sm font-medium text-red-700">outbox timeline을 불러오지 못했습니다.</p>
-                            <p class="mt-2 text-sm text-gray-500">권한, 세션, 네트워크 상태를 확인한 뒤 새로고침하세요.</p>
-                        </td>
-                    </tr>
-                `;
-                return;
+                showError(error.message || '전달 이력을 불러오지 못했습니다.');
+                paginationSummary.textContent = '-';
+                prevPageButton.disabled = true;
+                nextPageButton.disabled = true;
+                tableBody.innerHTML = messageRow(`
+                    <div class="empty-state">
+                        <p class="empty-state-title">전달 이력을 불러오지 못했습니다.</p>
+                        <p class="empty-state-description">권한, 로그인 상태, 네트워크를 확인한 뒤 새로고침하세요.</p>
+                    </div>`);
             }
         }
 
         function renderSummary(data) {
-            const statusCounts = Object.entries(data.statusCounts || {});
-            statusSummary.innerHTML = statusCounts.length === 0
-                ? '<div class="col-span-2 rounded-lg bg-gray-50 p-4 text-sm text-gray-500">집계할 outbox 상태가 없습니다.</div>'
-                : statusCounts
-                .map(([status, count]) => `
-                    <div class="rounded-lg border border-gray-200 bg-white p-4">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">${escapeHtml(status)}</p>
-                        <p class="mt-2 text-2xl font-bold text-gray-900">${Number(count).toLocaleString()}</p>
-                    </div>
-                `)
-                .join('');
+            const statusCounts = data?.statusCounts || {};
+            const statuses = [
+                ...STATUS_ORDER,
+                ...Object.keys(statusCounts).filter((status) => !STATUS_ORDER.includes(status))
+            ];
+            statusSummary.innerHTML = statuses.map((status) => {
+                const count = Number(statusCounts[status] || 0);
+                const isAlert = status === 'DEAD_LETTER' && count > 0;
+                return `
+                    <div class="stat">
+                        <p class="stat-label">${escape(window.Labels.text('delivery', status))}</p>
+                        <p class="stat-value${isAlert ? ' text-red-700' : ''}">${count.toLocaleString()}</p>
+                        <p class="stat-meta">${isAlert ? '재시도 검토 필요' : '건'}</p>
+                    </div>`;
+            }).join('');
 
-            const channelCounts = Object.entries(data.deadLetterCountsByChannel || {});
+            const channelCounts = Object.entries(data?.deadLetterCountsByChannel || {});
             channelSummary.innerHTML = channelCounts.length === 0
-                ? '<div class="rounded-lg bg-gray-50 p-4 text-sm text-gray-500">현재 dead-letter 채널이 없습니다.</div>'
+                ? '<p class="px-5 py-4 text-sm text-gray-500">전달 실패가 쌓인 채널이 없습니다.</p>'
                 : channelCounts
-                .map(([channel, count]) => `
-                    <div class="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3">
-                        <span class="text-sm font-semibold text-gray-700">${escapeHtml(channel)}</span>
-                        <span class="text-sm font-bold text-red-700">${Number(count).toLocaleString()}</span>
-                    </div>
-                `)
-                .join('');
+                    .sort(([, a], [, b]) => Number(b) - Number(a))
+                    .map(([channel, count]) => `
+                        <div class="flex items-center justify-between gap-3 px-5 py-3">
+                            ${window.Labels.badge('channel', channel)}
+                            <span class="text-sm font-semibold tabular-nums text-red-700">${Number(count).toLocaleString()}건</span>
+                        </div>`)
+                    .join('');
         }
 
-        function renderDeadLetters(pageData) {
+        function renderTimeline(pageData) {
             currentPage = pageData.number;
             currentTotalPages = pageData.totalPages;
             prevPageButton.disabled = pageData.first;
             nextPageButton.disabled = pageData.last || pageData.totalPages === 0;
             paginationSummary.textContent = pageData.totalElements === 0
-                ? '현재 조건에 맞는 outbox가 없습니다.'
-                : `${pageData.totalElements.toLocaleString()}개 중 ${pageData.number * pageData.size + 1}-${pageData.number * pageData.size + pageData.numberOfElements}번째`;
+                ? '0건'
+                : `총 ${pageData.totalElements.toLocaleString()}건 중 ${pageData.number * pageData.size + 1}-${pageData.number * pageData.size + pageData.numberOfElements}`;
 
             if (!pageData.content || pageData.content.length === 0) {
-                tableBody.innerHTML = `
-                    <tr>
-                        <td colspan="9" class="px-6 py-14 text-center">
-                            <p class="text-sm font-medium text-gray-700">조건에 맞는 outbox가 없습니다.</p>
-                            <p class="mt-2 text-sm text-gray-500">상태, 채널, 검색어를 바꿔 다시 확인하세요.</p>
-                        </td>
-                    </tr>
-                `;
+                tableBody.innerHTML = messageRow(`
+                    <div class="empty-state">
+                        <p class="empty-state-title">조건에 맞는 전달 이력이 없습니다.</p>
+                        <p class="empty-state-description">상태, 채널, 검색어를 바꿔 다시 확인하세요.</p>
+                    </div>`);
                 return;
             }
 
-            tableBody.innerHTML = pageData.content.map((item) => `
-                <tr class="hover:bg-gray-50">
-                    <td class="whitespace-nowrap px-6 py-4 text-sm font-semibold text-gray-900">#${item.id}</td>
-                    <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-700">${escapeHtml(item.channel || '-')}</td>
-                    <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-700">${escapeHtml(item.receiverEmail || `member:${item.receiverMemberId || '-'}`)}</td>
-                    <td class="min-w-[220px] px-6 py-4 text-sm text-gray-900">${escapeHtml(item.title || '-')}</td>
-                    <td class="whitespace-nowrap px-6 py-4 text-sm font-semibold ${statusClass(item.status)}">${escapeHtml(item.status || '-')}</td>
-                    <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-700">${item.attemptCount} / ${item.maxAttempts}</td>
-                    <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-700">${formatDateTime(item.deadLetteredAt || item.lastAttemptAt || item.nextAttemptAt)}</td>
-                    <td class="min-w-[240px] px-6 py-4 text-sm text-red-700">${escapeHtml(item.lastError || '-')}</td>
-                    <td class="whitespace-nowrap px-6 py-4">
-                        ${item.status === 'DEAD_LETTER' ? `
-                            <button type="button"
-                                    class="retry-button min-h-9 rounded-lg bg-primary-600 px-3 text-sm font-semibold text-white hover:bg-primary-700"
-                                    data-outbox-id="${item.id}">
-                                재시도
-                            </button>
-                        ` : '<span class="text-sm text-gray-400">-</span>'}
-                    </td>
-                </tr>
-            `).join('');
-
-            tableBody.querySelectorAll('.retry-button').forEach((button) => {
-                button.addEventListener('click', () => retryOutbox(button.dataset.outboxId));
-            });
+            tableBody.innerHTML = pageData.content.map(renderRow).join('');
         }
 
-        function statusClass(status) {
-            if (status === 'DEAD_LETTER') return 'text-red-700';
-            if (status === 'DELIVERED') return 'text-primary-700';
-            if (status === 'PROCESSING') return 'text-amber-700';
-            return 'text-gray-700';
+        function renderRow(item) {
+            const receiver = item.receiverEmail || `회원 #${item.receiverMemberId ?? '-'}`;
+            const processedAt = item.deadLetteredAt || item.lastAttemptAt || item.nextAttemptAt;
+            const action = item.status === 'DEAD_LETTER'
+                ? `<button type="button" class="retry-button btn btn-secondary btn-sm" data-outbox-id="${escape(item.id)}">재시도</button>`
+                : '';
+            return `
+                <tr>
+                    <td class="whitespace-nowrap tabular-nums text-gray-500">#${escape(item.id)}</td>
+                    <td class="whitespace-nowrap">${window.Labels.badge('channel', item.channel)}</td>
+                    <td class="whitespace-nowrap">${escape(receiver)}</td>
+                    <td class="cell-primary min-w-[14rem]">${escape(item.title || '-')}</td>
+                    <td class="whitespace-nowrap">${window.Labels.badge('delivery', item.status)}</td>
+                    <td class="num whitespace-nowrap">${escape(item.attemptCount)} / ${escape(item.maxAttempts)}</td>
+                    <td class="whitespace-nowrap text-gray-500">${escape(formatDateTime(processedAt))}</td>
+                    <td class="min-w-[14rem] text-xs ${item.lastError ? 'text-red-700' : 'text-gray-400'}">${escape(item.lastError || '-')}</td>
+                    <td class="whitespace-nowrap text-right">${action}</td>
+                </tr>`;
         }
 
-        async function retryOutbox(outboxId) {
-            const retryButton = tableBody.querySelector(`.retry-button[data-outbox-id="${outboxId}"]`);
+        async function retryOutbox(button) {
+            const outboxId = button.dataset.outboxId;
             const confirmed = await window.UI.confirm({
-                title: '재시도 예약',
-                text: `Outbox #${outboxId}를 PENDING 상태로 되돌릴까요?`,
+                title: '재시도할까요?',
+                text: `알림 #${outboxId}을(를) 대기 상태로 되돌려 다시 전송합니다.`,
                 icon: 'question',
-                showCancelButton: true,
-                confirmButtonText: '재시도',
-                cancelButtonText: '취소',
-                customClass: {
-                    popup: 'rounded-2xl',
-                    confirmButton: 'px-4 py-2 rounded-lg bg-primary-600 text-white font-medium',
-                    cancelButton: 'px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-medium',
-                },
-                buttonsStyling: false,
+                confirmText: '재시도'
             });
             if (!confirmed) return;
 
-            if (retryButton) {
-                retryButton.disabled = true;
-                retryButton.textContent = '처리 중...';
-                retryButton.classList.add('opacity-60', 'cursor-not-allowed');
-            }
-
+            button.disabled = true;
+            button.textContent = '처리 중...';
             try {
-                await fetchJson(`${timelineEndpoint}/${encodeURIComponent(outboxId)}/retry`, { method: 'POST' });
+                await window.Api.post(`${timelineEndpoint}/${encodeURIComponent(outboxId)}/retry`);
             } catch (error) {
-                showError(error.message || '재시도 예약에 실패했습니다.');
-                if (retryButton) {
-                    retryButton.disabled = false;
-                    retryButton.textContent = '재시도';
-                    retryButton.classList.remove('opacity-60', 'cursor-not-allowed');
-                }
+                window.Toast.error(error.message || '재시도 예약에 실패했습니다.');
+                button.disabled = false;
+                button.textContent = '재시도';
                 return;
             }
-            await window.UI.success('재시도 대기 상태로 전환했습니다.');
+            window.Toast.success('재시도 대기 상태로 전환했습니다.');
             refresh(0);
         }
 
-        async function fetchJson(url, options = {}) {
-            const response = await fetch(url, {
-                ...options,
-                headers: {
-                    'Accept': 'application/json',
-                    ...(options.headers || {})
-                }
-            });
-            const payload = await response.json();
-            if (!response.ok || !payload.success) {
-                throw new Error(payload.message || '요청 처리에 실패했습니다.');
-            }
-            return payload;
+        function messageRow(innerHtml) {
+            return `<tr><td colspan="${COLUMN_COUNT}" class="py-10 text-center">${innerHtml}</td></tr>`;
         }
 
         function showError(message) {
@@ -247,18 +217,7 @@
         }
 
         function formatDateTime(value) {
-            if (!value) return '-';
-            return window.AppTime.formatDateTime(value);
-        }
-
-        function escapeHtml(value) {
-            return String(value ?? '')
-                .replaceAll('&', '&amp;')
-                .replaceAll('<', '&lt;')
-                .replaceAll('>', '&gt;')
-                .replaceAll('"', '&quot;')
-                .replaceAll("'", '&#039;');
+            return value ? window.AppTime.formatDateTime(value) : '-';
         }
     });
-
 })();

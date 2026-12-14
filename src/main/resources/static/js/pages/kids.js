@@ -1,714 +1,360 @@
-    const UI = window.UI;
+(() => {
     const pageRoot = document.getElementById('kids-page');
-    const initialKindergartenId = Number(pageRoot?.dataset.kindergartenId) || null;
-    const currentRole = pageRoot?.dataset.role || null;
-    const isPrincipal = currentRole === 'PRINCIPAL';
-    let kindergartenId = initialKindergartenId;
+    if (!pageRoot) return;
+
+    const { Api, Html, Labels, Toast, UI } = window;
+    const isPrincipal = pageRoot.dataset.role === 'PRINCIPAL';
+    const pageSize = 8;
+
+    let kindergartenId = Number(pageRoot.dataset.kindergartenId) || null;
     let classroomsCache = [];
     let classroomCounts = {};
     let currentPage = 1;
-    const pageSize = 8;
     let totalPages = 1;
-    let pendingAction = null;
-    let pendingKidId = null;
+    let changeClassroomKidId = null;
 
-    async function fetchMe() {
-        const response = await fetch('/api/v1/members/me', { credentials: 'same-origin' });
-        if (!response.ok) return null;
-        const result = await response.json().catch(() => ({}));
-        return result.data || null;
+    const element = (id) => document.getElementById(id);
+
+    /* ---------- 모달 ---------- */
+    let lastFocused = null;
+
+    function openModal(modal) {
+        lastFocused = document.activeElement;
+        modal.classList.remove('hidden');
+        modal.querySelector('select, input, button:not([data-modal-close])')?.focus();
     }
 
+    function closeModal(modal) {
+        modal.classList.add('hidden');
+        lastFocused?.focus?.();
+    }
+
+    document.querySelectorAll('.modal-backdrop').forEach((modal) => {
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal || event.target.closest('[data-modal-close]')) closeModal(modal);
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        // SweetAlert 확인창이 위에 떠 있으면 그 창이 먼저 Escape를 처리한다.
+        if (event.key !== 'Escape' || document.querySelector('.swal2-container')) return;
+        const open = document.querySelector('.modal-backdrop:not(.hidden)');
+        if (open) closeModal(open);
+    });
+
+    /* ---------- 데이터 ---------- */
     async function ensureKindergartenId() {
         if (kindergartenId) return kindergartenId;
-        const me = await fetchMe();
-        if (me && me.kindergartenId) kindergartenId = me.kindergartenId;
+        try {
+            const me = await Api.get('/api/v1/members/me');
+            kindergartenId = me?.kindergartenId || null;
+        } catch {
+            kindergartenId = null;
+        }
         return kindergartenId;
     }
 
-    function renderClassroomOptions(select, classrooms, counts = {}) {
-        if (!select) return;
-        select.innerHTML = '<option value="">전체</option>' + (classrooms || [])
-            .map(c => {
-                const count = counts[c.id] || 0;
-                return `<option value="${c.id}">${escapeHtml(c.name)} (${count}명)</option>`;
-            })
+    function renderClassroomOptions() {
+        const select = element('classroom-filter');
+        const selected = select.value;
+        select.innerHTML = '<option value="">전체</option>' + classroomsCache
+            .map((c) => `<option value="${c.id}">${Html.escape(c.name)} (${classroomCounts[c.id] || 0}명)</option>`)
             .join('');
+        select.value = selected;
     }
 
     async function loadClassroomCounts() {
         const id = await ensureKindergartenId();
-        if (!id) return {};
-        const response = await fetch(`/api/v1/kids/classroom-counts?kindergartenId=${id}`, { credentials: 'same-origin' });
-        if (!response.ok) return {};
-        const payload = await response.json().catch(() => ({}));
-        const list = payload.data || [];
-        const counts = {};
-        list.forEach(item => {
-            counts[item.classroomId] = item.count;
-        });
-        classroomCounts = counts;
-        return counts;
-    }
-
-    async function fetchKidsPage(params) {
-        const response = await fetch(`/api/v1/kids/page?${params}`, { credentials: 'same-origin' });
-        if (!response.ok) return { items: [], totalElements: 0, totalPages: 1 };
-        const result = await response.json().catch(() => ({}));
-        const data = result.data || {};
-        return {
-            items: data.content || [],
-            totalElements: data.totalElements || 0,
-            totalPages: data.totalPages || 1
-        };
-    }
-
-    function updatePagination(totalCount, pageCount = totalPages) {
-        totalPages = Math.max(1, pageCount || Math.ceil(totalCount / pageSize));
-        const prevBtn = document.getElementById('kid-prev');
-        const nextBtn = document.getElementById('kid-next');
-        const indicator = document.getElementById('kid-page-indicator');
-
-        if (prevBtn) prevBtn.disabled = currentPage <= 1;
-        if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
-        if (prevBtn) prevBtn.dataset.page = String(Math.max(1, currentPage - 1));
-        if (nextBtn) nextBtn.dataset.page = String(Math.min(totalPages, currentPage + 1));
-        if (indicator) indicator.textContent = `${currentPage} / ${totalPages}`;
-
-        if (prevBtn) {
-            prevBtn.classList.toggle('opacity-40', currentPage <= 1);
-            prevBtn.classList.toggle('cursor-not-allowed', currentPage <= 1);
-        }
-        if (nextBtn) {
-            nextBtn.classList.toggle('opacity-40', currentPage >= totalPages);
-            nextBtn.classList.toggle('cursor-not-allowed', currentPage >= totalPages);
-        }
-
-        const summary = document.getElementById('kid-summary');
-        if (summary) summary.textContent = `총 ${totalCount}명`;
-    }
-
-    function changePage(page) {
-        if (page < 1 || page > totalPages) return;
-        currentPage = page;
-        loadKids({ page: currentPage });
-    }
-
-    async function handlePendingAction() {
-        if (!pendingAction || !pendingKidId) return;
-        const action = pendingAction;
-        const kidId = Number(pendingKidId);
-        pendingAction = null;
-        pendingKidId = null;
-
-        if (action === 'edit') {
-            await showEditKidModal(kidId);
-        }
-
-        if (action === 'parents') {
-            await showParentManageModal(kidId);
+        if (!id) return;
+        try {
+            const list = await Api.get('/api/v1/kids/classroom-counts', { kindergartenId: id });
+            classroomCounts = {};
+            (list || []).forEach((item) => {
+                classroomCounts[item.classroomId] = item.count;
+            });
+        } catch {
+            classroomCounts = {};
         }
     }
 
     async function loadClassrooms() {
         const id = await ensureKindergartenId();
-        const select = document.getElementById('classroom-filter');
-
+        const select = element('classroom-filter');
         if (!id) {
             select.innerHTML = '<option value="">소속 유치원 없음</option>';
             return;
         }
-
-        const response = await fetch(`/api/v1/classrooms?kindergartenId=${id}`, { credentials: 'same-origin' });
-        if (!response.ok) {
-            select.innerHTML = '<option value="">반 목록 로드 실패</option>';
+        try {
+            classroomsCache = (await Api.get('/api/v1/classrooms', { kindergartenId: id })) || [];
+        } catch {
+            select.innerHTML = '<option value="">반 목록을 불러오지 못했습니다</option>';
             return;
         }
+        await loadClassroomCounts();
+        renderClassroomOptions();
+    }
 
-        const result = await response.json().catch(() => ({}));
-        classroomsCache = result.data || [];
+    /* ---------- 목록 ---------- */
+    function setListState(title, description = '') {
+        const container = element('kid-list');
+        container.innerHTML = `
+            <div class="empty-state">
+                <p class="empty-state-title">${Html.escape(title)}</p>
+                ${description ? `<p class="empty-state-description">${Html.escape(description)}</p>` : ''}
+            </div>`;
+        container.setAttribute('aria-busy', 'false');
+    }
 
-        const counts = await loadClassroomCounts();
-        renderClassroomOptions(select, classroomsCache, counts);
+    function updatePagination(totalCount) {
+        const prev = element('kid-prev');
+        const next = element('kid-next');
+        prev.disabled = currentPage <= 1;
+        next.disabled = currentPage >= totalPages;
+        prev.dataset.page = String(Math.max(1, currentPage - 1));
+        next.dataset.page = String(Math.min(totalPages, currentPage + 1));
+        element('kid-page-indicator').textContent = `${currentPage} / ${totalPages}`;
+        element('kid-summary').textContent = `총 ${totalCount}명`;
+    }
+
+    function rowActions(kid) {
+        if (!isPrincipal) return '';
+        const name = Html.escape(kid.name);
+        return `
+            <div class="flex justify-end gap-0.5 whitespace-nowrap">
+                <button type="button" data-action="openChangeClassroom" data-id="${kid.id}" data-name="${name}" data-classroom-id="${kid.classroomId || ''}" class="btn btn-ghost btn-sm">반 변경</button>
+                <button type="button" data-action="showParentManageModal" data-id="${kid.id}" class="btn btn-ghost btn-sm">학부모</button>
+                <button type="button" data-action="openDeleteKid" data-id="${kid.id}" data-name="${name}" class="btn btn-danger-ghost btn-sm">삭제</button>
+            </div>`;
+    }
+
+    function renderRow(kid) {
+        const meta = [kid.age ? `${kid.age}세` : null, kid.gender ? Labels.text('gender', kid.gender) : null]
+            .filter(Boolean)
+            .join(' · ');
+        const classroom = kid.classroomName
+            ? Html.escape(kid.classroomName)
+            : '<span class="badge badge-neutral">미배정</span>';
+        return `
+            <tr>
+                <td>
+                    <a href="/kids/${kid.id}" class="cell-primary hover:text-primary-700 hover:underline">${Html.escape(kid.name)}</a>
+                    <div class="cell-secondary whitespace-nowrap">${Html.escape(meta || '-')}<span class="sm:hidden"> · ${classroom}</span></div>
+                </td>
+                <td class="hidden whitespace-nowrap sm:table-cell">${classroom}</td>
+                <td class="hidden tabular-nums sm:table-cell">${Html.escape(kid.birthDate || '-')}</td>
+                <td class="hidden tabular-nums md:table-cell">${Html.escape(kid.admissionDate || '-')}</td>
+                ${isPrincipal ? `<td class="text-right">${rowActions(kid)}</td>` : ''}
+            </tr>`;
+    }
+
+    function renderTable(kids) {
+        const container = element('kid-list');
+        container.innerHTML = `
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">이름</th>
+                        <th scope="col" class="hidden sm:table-cell">반</th>
+                        <th scope="col" class="hidden sm:table-cell">생년월일</th>
+                        <th scope="col" class="hidden md:table-cell">입소일</th>
+                        ${isPrincipal ? '<th scope="col" class="text-right"><span class="sr-only">작업</span></th>' : ''}
+                    </tr>
+                </thead>
+                <tbody>${kids.map(renderRow).join('')}</tbody>
+            </table>`;
+        container.setAttribute('aria-busy', 'false');
     }
 
     async function loadKids({ refreshCounts = false, page = currentPage } = {}) {
         const id = await ensureKindergartenId();
-        const container = document.getElementById('kid-list');
-        if (container) container.setAttribute('aria-busy', 'true');
-        const classroomId = document.getElementById('classroom-filter').value;
-        const name = document.getElementById('name-filter').value;
-        const sortKey = document.getElementById('sort-filter').value || 'name';
+        element('kid-list').setAttribute('aria-busy', 'true');
 
         if (!id) {
-            container.innerHTML = '<div class="py-8 text-center text-sm leading-6 text-gray-500">소속 유치원이 없어 원생 목록을 불러올 수 없습니다. 승인/배정을 먼저 완료하세요.</div>';
-            container.setAttribute('aria-busy', 'false');
+            totalPages = 1;
+            currentPage = 1;
+            setListState('소속 유치원이 없습니다', '승인·배정을 먼저 완료하면 원생 목록을 볼 수 있습니다.');
             updatePagination(0);
             return;
         }
 
-        const params = new URLSearchParams({
+        const params = {
             kindergartenId: id,
             page: Math.max(page - 1, 0),
             size: pageSize,
-            sort: sortKey
-        });
-        if (classroomId) params.append('classroomId', classroomId);
-        if (name) params.append('name', name.trim());
+            sort: element('sort-filter').value || 'name',
+            classroomId: element('classroom-filter').value,
+            name: element('name-filter').value.trim()
+        };
 
-        const [pageData] = await Promise.all([
-            fetchKidsPage(params),
-            refreshCounts ? loadClassroomCounts() : Promise.resolve(classroomCounts)
-        ]);
-
-        const kids = pageData.items || [];
-
-        if (classroomsCache.length > 0) {
-            renderClassroomOptions(document.getElementById('classroom-filter'), classroomsCache, classroomCounts);
-        }
-
-        if (!kids.length) {
-            container.innerHTML = '<div class="py-8 text-center text-sm leading-6 text-gray-500">조건에 맞는 원생이 없습니다. 필터를 초기화하거나 새 원생을 등록하세요.</div>';
-            container.setAttribute('aria-busy', 'false');
-            updatePagination(0, 1);
+        let data;
+        try {
+            [data] = await Promise.all([
+                Api.get('/api/v1/kids/page', params),
+                refreshCounts ? loadClassroomCounts() : Promise.resolve()
+            ]);
+        } catch (error) {
+            setListState('원생 목록을 불러오지 못했습니다', error.message);
+            element('kid-summary').textContent = '총 -명';
             return;
         }
 
-        const totalCount = pageData.totalElements || kids.length;
-        totalPages = pageData.totalPages || 1;
+        if (refreshCounts && classroomsCache.length) renderClassroomOptions();
+
+        const kids = data?.content || [];
+        totalPages = Math.max(1, data?.totalPages || 1);
         currentPage = Math.min(Math.max(page, 1), totalPages);
 
-        updatePagination(totalCount, totalPages);
+        if (!kids.length) {
+            setListState('조건에 맞는 원생이 없습니다', '필터를 초기화하거나 새 원생을 등록하세요.');
+            updatePagination(0);
+            return;
+        }
 
-        container.innerHTML = kids.map(k => {
-            const age = k.age ? `(${k.age}세)` : '';
-            const classroomName = k.classroomName || '반 미배정';
-            const genderText = k.gender === 'MALE' ? '남' : (k.gender === 'FEMALE' ? '여' : '성별 없음');
-            const changeClassroomButton = isPrincipal
-                ? `<button type="button" data-action="openChangeClassroom" data-id="${k.id}" data-name="${escapeAttribute(k.name)}" data-classroom-id="${k.classroomId || ''}" class="min-h-11 rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-100">반 변경</button>`
-                : '';
+        renderTable(kids);
+        updatePagination(data.totalElements ?? kids.length);
+    }
 
-            return `
-                <div class="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-semibold text-gray-900">${escapeHtml(k.name)}</span>
-                            <span class="text-sm text-gray-500">${escapeHtml(age)}</span>
-                            <span class="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">${escapeHtml(classroomName)}</span>
-                        </div>
-                        <div class="mt-1 text-sm text-gray-600">${escapeHtml(k.birthDate || '생년월일 없음')} · ${genderText}</div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
-                        ${changeClassroomButton}
-                        <a href="/kids/${k.id}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-600 transition-colors hover:bg-primary-100">
-                            상세
-                        </a>
-                        <button type="button" data-action="showParentManageModal" data-id="${k.id}" class="min-h-11 rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-600 transition-colors hover:bg-primary-100">
-                            학부모 관리
-                        </button>
-                        <a href="/kids/${k.id}/edit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200">
-                            편집
-                        </a>
-                        <button type="button" data-action="openDeleteKid" data-id="${k.id}" data-name="${escapeAttribute(k.name)}" class="min-h-11 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100">
-                            삭제
-                        </button>
-                    </div>
-                </div>
-            `;
-        }).join('');
-        container.setAttribute('aria-busy', 'false');
-
-        await handlePendingAction();
+    function changePage(page) {
+        if (!page || page < 1 || page > totalPages) return;
+        currentPage = page;
+        loadKids({ page });
     }
 
     function resetFilters() {
-        document.getElementById('classroom-filter').value = '';
-        document.getElementById('name-filter').value = '';
-        document.getElementById('sort-filter').value = 'name';
+        element('kid-filter-form').reset();
         currentPage = 1;
         loadKids({ page: 1 });
     }
 
-    function openDeleteKid(button) {
-        const kidId = Number(button.dataset.id);
-        const kidName = button.dataset.name || '원생';
-        deleteKid(kidId, kidName);
-    }
-
-    function openChangeClassroom(button) {
-        const kidId = Number(button.dataset.id);
-        const kidName = button.dataset.name || '원생';
-        const classroomId = Number(button.dataset.classroomId || 0);
-        showChangeClassroomModal(kidId, kidName, classroomId);
-    }
-
-    function escapeHtml(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
-    }
-
-    function escapeAttribute(value) {
-        return escapeHtml(value).replace(/`/g, '&#096;');
-    }
-
-    function jsStringForAttribute(value) {
-        return escapeHtml(JSON.stringify(String(value ?? '')));
-    }
-
-    async function showChangeClassroomModal(kidId, kidName, currentClassroomId) {
+    /* ---------- 반 변경 ---------- */
+    async function openChangeClassroom(button) {
         if (!isPrincipal) {
-            await UI.alert({ title: '권한 없음', text: '반 변경은 원장만 할 수 있습니다.', icon: 'info' });
+            Toast.error('반 변경은 원장만 할 수 있습니다.');
             return;
         }
-
+        if (!classroomsCache.length) await loadClassrooms();
         if (!classroomsCache.length) {
-            await loadClassrooms();
-        }
-
-        if (!classroomsCache.length) {
-            await UI.alert({ title: '반 없음', text: '반을 먼저 생성해 주세요.', icon: 'info' });
+            Toast.error('반을 먼저 생성해 주세요.');
             return;
         }
 
-        const result = await window.Swal.fire({
-            title: '반 변경',
-            html: `
-                <div class="text-left space-y-4 mt-4">
-                    <div class="text-sm text-gray-600">${kidName} 원생의 반을 변경합니다.</div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">배정할 반 *</label>
-                        <select id="change-classroom-select"
-                                class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-                        </select>
-                    </div>
-                </div>
-            `,
-            focusConfirm: false,
-            showCancelButton: true,
-            cancelButtonText: '취소',
-            confirmButtonText: '변경',
-            customClass: {
-                popup: 'rounded-xl',
-                confirmButton: 'min-h-11 rounded-lg bg-primary-600 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-primary-700',
-                cancelButton: 'min-h-11 rounded-lg border border-gray-300 px-5 py-2.5 font-semibold text-gray-700 transition-colors hover:bg-gray-50'
-            },
-            didOpen: () => {
-                const select = document.getElementById('change-classroom-select');
-                select.innerHTML = classroomsCache
-                    .map(c => `<option value="${c.id}">${c.name}</option>`)
-                    .join('');
-                if (currentClassroomId) {
-                    select.value = String(currentClassroomId);
-                }
-            },
-            preConfirm: () => {
-                const selectedId = document.getElementById('change-classroom-select').value;
-                if (!selectedId) {
-                    UI.error('반을 선택해주세요.');
-                    return false;
-                }
-                return { classroomId: selectedId };
-            }
-        });
-
-        if (!result.isConfirmed || !result.value) return;
-
-        const response = await fetch(`/api/v1/kids/${kidId}/classroom`, {
-            method: 'PUT',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ classroomId: Number(result.value.classroomId) })
-        });
-
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            await UI.error(payload.message || '반 변경에 실패했습니다.');
-            return;
-        }
-
-        await UI.success('반이 변경되었습니다.');
-        classroomCounts = {};
-        await loadKids({ refreshCounts: true, page: currentPage });
+        changeClassroomKidId = Number(button.dataset.id);
+        element('change-classroom-kid').textContent = button.dataset.name || '원생';
+        const select = element('change-classroom-select');
+        select.innerHTML = classroomsCache
+            .map((c) => `<option value="${c.id}">${Html.escape(c.name)}</option>`)
+            .join('');
+        if (button.dataset.classroomId) select.value = button.dataset.classroomId;
+        openModal(element('change-classroom-modal'));
     }
 
-    async function showCreateKidModal() {
-        const id = await ensureKindergartenId();
-        if (!id) {
-            await UI.alert({
-                title: '소속 유치원이 필요해요',
-                text: '원생을 추가하려면 먼저 유치원 소속이 필요합니다.',
-                icon: 'info'
-            });
+    element('change-classroom-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const classroomId = Number(element('change-classroom-select').value);
+        if (!classroomId || !changeClassroomKidId) {
+            Toast.error('반을 선택해 주세요.');
             return;
         }
-
-        const result = await window.Swal.fire({
-            title: '원생 추가',
-            html: `
-                <form id="create-kid-form" class="text-left space-y-4 mt-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">이름 *</label>
-                        <input id="kid-name" required
-                               class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                               placeholder="이름을 입력하세요" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">생년월일 *</label>
-                        <input id="kid-birthdate" type="date" required
-                               class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">성별 *</label>
-                        <select id="kid-gender" required
-                                class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-                            <option value="">선택</option>
-                            <option value="MALE">남</option>
-                            <option value="FEMALE">여</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">입소일 *</label>
-                        <input id="kid-admission-date" type="date" required
-                               class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">반 *</label>
-                        <select id="kid-classroom" required
-                                class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-                            <option value="">선택</option>
-                        </select>
-                    </div>
-                </form>
-            `,
-            focusConfirm: false,
-            showCancelButton: true,
-            cancelButtonText: '취소',
-            confirmButtonText: '추가',
-            customClass: {
-                popup: 'rounded-xl',
-                confirmButton: 'min-h-11 rounded-lg bg-primary-600 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-primary-700',
-                cancelButton: 'min-h-11 rounded-lg border border-gray-300 px-5 py-2.5 font-semibold text-gray-700 transition-colors hover:bg-gray-50'
-            },
-            didOpen: async () => {
-                const classroomSelect = document.getElementById('kid-classroom');
-                const response = await fetch(`/api/v1/classrooms?kindergartenId=${id}`, { credentials: 'same-origin' });
-                if (response.ok) {
-                    const payload = await response.json().catch(() => ({}));
-                    const classrooms = payload.data || [];
-                    classroomSelect.innerHTML = '<option value="">선택</option>' + classrooms
-                        .map(c => `<option value="${c.id}">${c.name}</option>`)
-                        .join('');
-                }
-
-                document.getElementById('kid-admission-date').value = window.AppTime.todayInputValue();
-            },
-            preConfirm: () => {
-                const name = document.getElementById('kid-name').value;
-                const birthDate = document.getElementById('kid-birthdate').value;
-                const gender = document.getElementById('kid-gender').value;
-                const admissionDate = document.getElementById('kid-admission-date').value;
-                const classroomId = document.getElementById('kid-classroom').value;
-
-                if (!name || !birthDate || !gender || !admissionDate || !classroomId) {
-                    UI.error('필수 값을 모두 입력해 주세요.');
-                    return false;
-                }
-
-                return { name, birthDate, gender, admissionDate, classroomId };
-            }
-        });
-
-        if (!result.isConfirmed) {
-            return;
+        const submit = event.target.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        try {
+            await Api.put(`/api/v1/kids/${changeClassroomKidId}/classroom`, { classroomId });
+            closeModal(element('change-classroom-modal'));
+            Toast.success('반이 변경되었습니다.');
+            await loadKids({ refreshCounts: true, page: currentPage });
+        } catch (error) {
+            Toast.error(error.message || '반 변경에 실패했습니다.');
+        } finally {
+            submit.disabled = false;
         }
+    });
 
-        const formValues = result.value;
-        if (!formValues) {
-            return;
-        }
-
-        const response = await fetch('/api/v1/kids', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: formValues.name,
-                birthDate: formValues.birthDate,
-                gender: formValues.gender,
-                admissionDate: formValues.admissionDate,
-                classroomId: Number(formValues.classroomId)
-            })
-        });
-
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            await UI.error(payload.message || '원생 추가에 실패했습니다.');
-            return;
-        }
-
-        await UI.success('원생이 추가되었습니다.');
-        classroomCounts = {};
-        currentPage = 1;
-        await loadKids({ refreshCounts: true, page: 1 });
-        await loadClassrooms();
-    }
-
-    async function showEditKidModal(kidId) {
-        const result = await window.Swal.fire({
-            title: '원생 정보 수정',
-            html: `
-                <form id="edit-kid-form" class="text-left space-y-4 mt-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">이름 *</label>
-                        <input id="edit-kid-name" required
-                               class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                               placeholder="이름을 입력하세요" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">생년월일 *</label>
-                        <input id="edit-kid-birthdate" type="date" required
-                               class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">성별 *</label>
-                        <select id="edit-kid-gender" required
-                                class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-                            <option value="">선택</option>
-                            <option value="MALE">남</option>
-                            <option value="FEMALE">여</option>
-                        </select>
-                    </div>
-                </form>
-            `,
-            focusConfirm: false,
-            showCancelButton: true,
-            cancelButtonText: '취소',
-            confirmButtonText: '수정',
-            customClass: {
-                popup: 'rounded-xl',
-                confirmButton: 'min-h-11 rounded-lg bg-primary-600 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-primary-700',
-                cancelButton: 'min-h-11 rounded-lg border border-gray-300 px-5 py-2.5 font-semibold text-gray-700 transition-colors hover:bg-gray-50'
-            },
-            didOpen: async () => {
-                const response = await fetch(`/api/v1/kids/${kidId}`, { credentials: 'same-origin' });
-                if (!response.ok) return;
-
-                const payload = await response.json().catch(() => ({}));
-                const kid = payload.data;
-
-                if (kid) {
-                    document.getElementById('edit-kid-name').value = kid.name;
-                    document.getElementById('edit-kid-birthdate').value = kid.birthDate;
-                    document.getElementById('edit-kid-gender').value = kid.gender;
-                }
-            },
-            preConfirm: () => {
-                const name = document.getElementById('edit-kid-name').value;
-                const birthDate = document.getElementById('edit-kid-birthdate').value;
-                const gender = document.getElementById('edit-kid-gender').value;
-
-                if (!name || !birthDate || !gender) {
-                    UI.error('필수 값을 모두 입력해 주세요.');
-                    return false;
-                }
-
-                return { name, birthDate, gender };
-            }
-        });
-
-        if (!result.isConfirmed) {
-            return;
-        }
-
-        const formValues = result.value;
-        if (!formValues) {
-            return;
-        }
-
-        const response = await fetch(`/api/v1/kids/${kidId}`, {
-            method: 'PUT',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: formValues.name,
-                birthDate: formValues.birthDate,
-                gender: formValues.gender
-            })
-        });
-
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            await UI.error(payload.message || '원생 정보 수정에 실패했습니다.');
-            return;
-        }
-
-        await UI.success('원생 정보가 수정되었습니다.');
-        await loadKids({ page: currentPage });
-    }
-
-    async function deleteKid(kidId, kidName) {
+    /* ---------- 삭제 ---------- */
+    async function openDeleteKid(button) {
+        const kidId = Number(button.dataset.id);
+        const kidName = button.dataset.name || '원생';
         const confirmed = await UI.confirm({
             title: '원생 삭제',
             text: `${kidName} 원생을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`,
             icon: 'warning',
-            confirmButtonText: '삭제',
-            cancelButtonText: '취소',
-            customClass: {
-                confirmButton: 'min-h-11 rounded-lg bg-red-600 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-red-700',
-                cancelButton: 'min-h-11 rounded-lg border border-gray-300 px-5 py-2.5 font-semibold text-gray-700 transition-colors hover:bg-gray-50'
-            }
+            confirmText: '삭제',
+            cancelText: '취소'
         });
+        if (!confirmed) return;
 
-        if (confirmed) {
-            const response = await fetch(`/api/v1/kids/${kidId}`, {
-                method: 'DELETE',
-                credentials: 'same-origin'
-            });
-
-            const payload = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                await UI.error(payload.message || '원생 삭제에 실패했습니다.');
-                return;
-            }
-
-            await UI.success('원생이 삭제되었습니다.');
-            classroomCounts = {};
+        try {
+            await Api.delete(`/api/v1/kids/${kidId}`);
+            Toast.success('원생이 삭제되었습니다.');
             await loadKids({ refreshCounts: true, page: currentPage });
+        } catch (error) {
+            Toast.error(error.message || '원생 삭제에 실패했습니다.');
         }
     }
 
-    async function fetchAvailableParents(currentParents) {
-        const currentIds = (currentParents || []).map(parent => parent.parentId);
-        const response = await fetch('/api/v1/members/parents', { credentials: 'same-origin' });
-        if (!response.ok) return [];
-        const payload = await response.json().catch(() => ({}));
-        const parents = payload.data || [];
-        return parents.filter(parent => !currentIds.includes(parent.id));
+    /* ---------- 학부모 관리 ---------- */
+    function renderParentList(kidId, parents) {
+        const list = element('parent-list');
+        if (!parents.length) {
+            list.innerHTML = '<p class="px-5 py-3 text-sm text-gray-500">연결된 학부모가 없습니다.</p>';
+            return;
+        }
+        list.innerHTML = parents.map((parent) => `
+            <div class="row-item py-2.5">
+                <div class="min-w-0">
+                    <p class="text-sm font-medium text-gray-900">${Html.escape(parent.parentName)}</p>
+                    <p class="text-xs text-gray-500">${Html.escape(parent.relationship)}</p>
+                </div>
+                <button type="button" data-action="removeParent" data-kid-id="${kidId}" data-id="${parent.parentId}" data-name="${Html.escape(parent.parentName)}" class="btn btn-danger-ghost btn-sm">연결 해제</button>
+            </div>`).join('');
     }
 
     async function showParentManageModal(kidId) {
-        const response = await fetch(`/api/v1/kids/${kidId}`, { credentials: 'same-origin' });
-
-        if (!response.ok) {
-            await UI.error('원생 정보를 불러오지 못했습니다.');
+        let kid;
+        let parents;
+        try {
+            [kid, parents] = await Promise.all([
+                Api.get(`/api/v1/kids/${kidId}`),
+                Api.get('/api/v1/members/parents').catch(() => [])
+            ]);
+        } catch (error) {
+            Toast.error(error.message || '원생 정보를 불러오지 못했습니다.');
+            return;
+        }
+        if (!kid) {
+            Toast.error('원생 정보를 찾을 수 없습니다.');
             return;
         }
 
-        const result = await response.json().catch(() => ({}));
-        const kidDetail = result.data;
+        const linked = kid.parents || [];
+        const linkedIds = linked.map((parent) => parent.parentId);
+        const available = (parents || []).filter((parent) => !linkedIds.includes(parent.id));
 
-        if (!kidDetail) {
-            await UI.error('원생 정보를 찾을 수 없습니다.');
-            return;
-        }
+        element('parent-manage-kid').textContent = `${kid.name} 원생`;
+        renderParentList(kidId, linked);
+        element('parent-select').innerHTML = available.length
+            ? '<option value="">선택</option>' + available.map((p) => `<option value="${p.id}">${Html.escape(p.name)}</option>`).join('')
+            : '<option value="">추가할 수 있는 학부모가 없습니다</option>';
+        element('relationship-select').value = '';
+        element('assign-parent-button').dataset.id = String(kidId);
 
-        const availableParents = await fetchAvailableParents(kidDetail.parents || []);
-
-        const parentsHtml = kidDetail.parents && kidDetail.parents.length > 0
-            ? kidDetail.parents.map(p => `
-                <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
-                    <div>
-                        <span class="font-medium text-gray-900">${escapeHtml(p.parentName)}</span>
-                        <span class="ml-2 text-sm text-gray-600">(${escapeHtml(p.relationship)})</span>
-                    </div>
-                    <button type="button" data-action="removeParent" data-kid-id="${kidId}" data-id="${p.parentId}" data-name="${escapeAttribute(p.parentName)}" class="min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50">
-                        연결 해제
-                    </button>
-                </div>
-            `).join('')
-            : '<div class="text-gray-500 text-center py-4">연결된 학부모가 없습니다.</div>';
-
-        const parentOptions = availableParents.length > 0
-            ? availableParents.map(parent => `<option value="${parent.id}">${escapeHtml(parent.name)}</option>`).join('')
-            : '<option value="">추가 가능한 학부모가 없습니다</option>';
-
-        window.Swal.fire({
-            title: '학부모 관리',
-            html: `
-                <div class="text-left space-y-4">
-                    <div>
-                        <div class="font-semibold text-gray-900 mb-2">${escapeHtml(kidDetail.name)} 원생의 학부모</div>
-                        <div id="parent-list">
-                            ${parentsHtml}
-                        </div>
-                    </div>
-                    <div class="pt-4 border-t border-gray-200">
-                        <div class="font-medium text-gray-900 mb-2">학부모 추가</div>
-                        <div class="space-y-2">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">학부모 선택 *</label>
-                                <select id="parent-select" required
-                                        class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-                                    <option value="">선택</option>
-                                    ${parentOptions}
-                                </select>
-                                <p class="mt-1 text-xs text-gray-500">학부모 계정만 목록에 표시됩니다.</p>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">관계 *</label>
-                                <select id="relationship-select" required
-                                        class="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-                                    <option value="">선택</option>
-                                    <option value="FATHER">아버지</option>
-                                    <option value="MOTHER">어머니</option>
-                                    <option value="GRANDFATHER">할아버지</option>
-                                    <option value="GRANDMOTHER">할머니</option>
-                                    <option value="GUARDIAN">보호자</option>
-                                </select>
-                            </div>
-                            <button type="button" data-action="assignParent" data-id="${kidId}" class="min-h-11 w-full rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700">
-                                학부모 추가
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `,
-            showConfirmButton: false,
-            showCancelButton: true,
-            cancelButtonText: '닫기',
-            customClass: {
-                popup: 'rounded-xl',
-                cancelButton: 'min-h-11 rounded-lg border border-gray-300 px-5 py-2.5 font-semibold text-gray-700 transition-colors hover:bg-gray-50'
-            }
-        });
+        const modal = element('parent-manage-modal');
+        if (modal.classList.contains('hidden')) openModal(modal);
     }
 
     async function assignParent(kidId) {
-        const parentId = document.getElementById('parent-select').value;
-        const relationship = document.getElementById('relationship-select').value;
-
+        const parentId = element('parent-select').value;
+        const relationship = element('relationship-select').value;
         if (!parentId || !relationship) {
-            UI.error('학부모와 관계를 선택해주세요.');
+            Toast.error('학부모와 관계를 선택해 주세요.');
             return;
         }
-
-        const parentSelect = document.getElementById('parent-select');
-        const relationshipSelect = document.getElementById('relationship-select');
-
-        const response = await fetch(`/api/v1/kids/${kidId}/parents`, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                parentId: Number(parentId),
-                relationship: relationship
-            })
-        });
-
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            await UI.error(payload.message || '학부모 연결에 실패했습니다.');
-            return;
+        try {
+            await Api.post(`/api/v1/kids/${kidId}/parents`, { parentId: Number(parentId), relationship });
+            Toast.success('학부모가 연결되었습니다.');
+            await showParentManageModal(kidId);
+        } catch (error) {
+            Toast.error(error.message || '학부모 연결에 실패했습니다.');
         }
-
-        await UI.success('학부모가 연결되었습니다.');
-        if (parentSelect) parentSelect.value = '';
-        if (relationshipSelect) relationshipSelect.value = '';
-        await showParentManageModal(kidId);
     }
 
     async function removeParent(kidId, parentId, parentName) {
@@ -716,35 +362,51 @@
             title: '학부모 연결 해제',
             text: `${parentName}님의 연결을 해제하시겠습니까?`,
             icon: 'warning',
-            confirmButtonText: '해제',
-            cancelButtonText: '취소',
-            customClass: {
-                confirmButton: 'min-h-11 rounded-lg bg-red-600 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-red-700',
-                cancelButton: 'min-h-11 rounded-lg border border-gray-300 px-5 py-2.5 font-semibold text-gray-700 transition-colors hover:bg-gray-50'
-            }
+            confirmText: '해제',
+            cancelText: '취소'
         });
+        if (!confirmed) return;
+        try {
+            await Api.delete(`/api/v1/kids/${kidId}/parents/${parentId}`);
+            Toast.success('학부모 연결이 해제되었습니다.');
+            await showParentManageModal(kidId);
+        } catch (error) {
+            Toast.error(error.message || '학부모 연결 해제에 실패했습니다.');
+        }
+    }
 
-        if (confirmed) {
-            const response = await fetch(`/api/v1/kids/${kidId}/parents/${parentId}`, {
-                method: 'DELETE',
-                credentials: 'same-origin'
-            });
-
-            const payload = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                await UI.error(payload.message || '학부모 연결 해제에 실패했습니다.');
-                return;
-            }
-
-            await UI.success('학부모 연결이 해제되었습니다.');
+    /* ---------- URL 파라미터로 바로 여는 작업 (?action=edit|parents&kidId=) ---------- */
+    async function handlePendingAction() {
+        const params = new URLSearchParams(window.location.search);
+        const action = params.get('action');
+        const kidId = Number(params.get('kidId'));
+        if (!action || !kidId) return;
+        if (action === 'edit') {
+            window.location.assign(`/kids/${kidId}/edit`);
+        } else if (action === 'parents') {
             await showParentManageModal(kidId);
         }
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-        const params = new URLSearchParams(window.location.search);
-        pendingAction = params.get('action');
-        pendingKidId = params.get('kidId');
+    element('kid-filter-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        loadKids({ page: 1 });
+    });
+
+    Object.assign(window, {
+        loadKids,
+        changePage,
+        resetFilters,
+        openChangeClassroom,
+        openDeleteKid,
+        showParentManageModal,
+        assignParent,
+        removeParent
+    });
+
+    (async () => {
         await loadClassrooms();
         await loadKids({ page: 1 });
-    });
+        await handlePendingAction();
+    })();
+})();

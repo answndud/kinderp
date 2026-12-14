@@ -1,98 +1,61 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::main}, ~{::script})}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>프로필 - 유치원 ERP</title>
-
-    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
-    <link rel="stylesheet" th:href="@{/css/custom.css}" href="/css/custom.css">
+    <title>프로필 · KinderP</title>
 </head>
-<body class="bg-gray-50">
-
-    <!-- Header -->
-    <header th:replace="~{fragments/header :: header}"></header>
-
-    <!-- Main Content -->
-    <main id="profile-page" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
-          th:attr="data-member-name=${currentMember?.name},data-member-phone=${currentMember?.phone}">
-        <!-- Page Header -->
-        <div class="mb-8">
-            <p class="text-sm font-semibold text-primary-700">Account</p>
-            <h1 class="mt-2 text-3xl font-bold text-gray-900">프로필</h1>
-            <p class="mt-3 text-gray-600">이름, 연락처, 역할 정보를 확인하고 필요한 항목만 수정하세요.</p>
+<body>
+<main id="profile-page" class="app-main-narrow"
+      th:attr="data-member-name=${currentMember?.name},data-member-phone=${currentMember?.phone}">
+    <div class="page-header">
+        <div>
+            <p class="page-eyebrow">계정</p>
+            <h1 class="page-title">프로필</h1>
+            <p class="page-description">이름, 연락처, 역할 정보를 확인하고 필요한 항목만 수정하세요.</p>
         </div>
+        <div class="page-actions">
+            <a th:href="@{/settings}" href="/settings" class="btn btn-secondary">설정</a>
+            <button type="button" data-action="editProfile" class="btn btn-primary">프로필 수정</button>
+        </div>
+    </div>
 
-        <!-- Profile Card -->
-        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
-            <!-- Profile Header -->
-            <div class="border-b border-gray-200 bg-white px-6 py-6">
-                <div class="flex items-center gap-4">
-                    <div class="w-16 h-16 rounded-full border border-primary-200 bg-primary-50 flex items-center justify-center">
-                        <span class="text-2xl font-bold text-primary-700" th:text="${#strings.toUpperCase(#strings.substring(currentMember?.name ?: 'U', 0, 1))}">U</span>
-                    </div>
-                    <div>
-                        <h2 class="text-xl font-bold text-gray-900" th:text="${currentMember?.name}">사용자명</h2>
-                        <p class="mt-1 text-sm text-gray-600" th:text="${currentMember?.email}">user@example.com</p>
-                        <span class="inline-flex mt-3 items-center rounded-full bg-primary-50 px-3 py-1 text-sm font-medium text-primary-700" th:text="${currentMember?.role?.title}">역할</span>
-                    </div>
-                </div>
+    <section class="card" aria-labelledby="profile-name">
+        <div class="card-header justify-start">
+            <span class="avatar h-10 w-10 text-sm"
+                  th:text="${#strings.toUpperCase(#strings.substring(currentMember?.name ?: 'U', 0, 1))}">U</span>
+            <div class="min-w-0">
+                <h2 id="profile-name" class="card-title" data-profile-field="name" th:text="${currentMember?.name}">사용자명</h2>
+                <p class="card-description break-all" th:text="${currentMember?.email}">user@example.com</p>
             </div>
-
-            <!-- Profile Info -->
-            <div class="p-6 space-y-4">
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="text-sm font-medium text-gray-500">이름</label>
-                        <p class="font-medium text-gray-900" th:text="${currentMember?.name}">-</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500">역할</label>
-                        <p class="font-medium text-gray-900" th:text="${currentMember?.role?.title}">-</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500">이메일</label>
-                        <p class="font-medium text-gray-900" th:text="${currentMember?.email}">-</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500">전화번호</label>
-                        <p class="font-medium text-gray-900" th:text="${currentMember?.phone}">-</p>
-                    </div>
-                </div>
-
-                <div class="border-t border-gray-200 pt-4 mt-4">
-                    <div>
-                        <label class="text-sm font-medium text-gray-500">가입일</label>
-                        <p class="font-medium text-gray-900" th:text="${#temporals.format(currentMember?.createdAt, 'yyyy-MM-dd')}">-</p>
-                    </div>
-                </div>
-            </div>
+            <span class="badge badge-primary ml-auto" th:text="${currentMember?.role?.title}">역할</span>
         </div>
-
-        <!-- Action Buttons -->
-        <div class="flex flex-col gap-3 sm:flex-row">
-            <button type="button" data-action="editProfile" class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                프로필 수정
-            </button>
-            <button type="button" data-action="navigate" data-href="/settings" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                설정
-            </button>
+        <div class="card-body py-2">
+            <dl class="dl">
+                <div>
+                    <dt>이름</dt>
+                    <dd data-profile-field="name" th:text="${currentMember?.name}">-</dd>
+                </div>
+                <div>
+                    <dt>역할</dt>
+                    <dd th:text="${currentMember?.role?.title}">-</dd>
+                </div>
+                <div>
+                    <dt>이메일</dt>
+                    <dd class="break-all" th:text="${currentMember?.email}">-</dd>
+                </div>
+                <div>
+                    <dt>전화번호</dt>
+                    <dd data-profile-field="phone" th:text="${currentMember?.phone ?: '-'}">-</dd>
+                </div>
+                <div>
+                    <dt>가입일</dt>
+                    <dd th:text="${currentMember?.createdAt != null ? #temporals.format(currentMember.createdAt, 'yyyy-MM-dd') : '-'}">-</dd>
+                </div>
+            </dl>
         </div>
-    </main>
+    </section>
+</main>
 
-
-    <!-- HTMX -->
-    <script th:attr="nonce=${cspNonce}" src="/vendor/htmx.min.js"></script>
-
-    <!-- Alpine.js -->
-    <script th:attr="nonce=${cspNonce}" defer src="/vendor/alpine.min.js"></script>
-
-    <!-- SweetAlert2 -->
-    <script th:attr="nonce=${cspNonce}" src="/vendor/sweetalert2.all.min.js"></script>
-
-    <!-- Custom JS (UI/Notifications) -->
-    <script th:attr="nonce=${cspNonce}" th:src="@{/js/app.js}"></script>
-
-    <script th:attr="nonce=${cspNonce}" th:src="@{/js/pages/profile.js}" src="/js/pages/profile.js"></script>
+<script th:attr="nonce=${cspNonce}" th:src="@{/js/pages/profile.js}" src="/js/pages/profile.js"></script>
 </body>
 </html>

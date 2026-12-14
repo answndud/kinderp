@@ -1,176 +1,101 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::main}, ~{::script})}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>출결 변경 요청 - 유치원 ERP</title>
-    <meta name="_csrf" th:content="${_csrf.token}">
-    <meta name="_csrf_header" th:content="${_csrf.headerName}">
-    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
-    <link rel="stylesheet" th:href="@{/css/custom.css}" href="/css/custom.css">
+    <title>출결 변경 요청 · KinderP</title>
 </head>
-<body class="bg-gray-50">
-<header th:replace="~{fragments/header :: header}"></header>
-
-<main data-attendance-requests class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
-      th:attr="data-parent=${isParent},data-staff=${isStaff}">
-    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-8">
+<body>
+<main data-attendance-requests class="app-main"
+      th:attr="data-parent=${isParent},data-staff=${isStaff},data-kindergarten-id=${currentMember?.kindergartenId}">
+    <div class="page-header">
         <div>
-            <p class="text-sm font-semibold text-primary-700" th:text="${isParent ? '학부모 요청' : '운영자 검토 대기열'}">학부모 요청</p>
-            <h1 class="text-3xl font-bold text-gray-900 mt-1"
-                th:text="${isParent ? '내 출결 변경 요청' : '출결 변경 요청 검토'}">내 출결 변경 요청</h1>
-            <p class="text-sm text-gray-600 mt-2"
+            <p class="page-eyebrow" th:text="${isParent ? '학부모 요청' : reviewQueueLabel}">학부모 요청</p>
+            <h1 class="page-title" th:text="${isParent ? '내 출결 변경 요청' : '출결 변경 요청 검토'}">내 출결 변경 요청</h1>
+            <p class="page-description"
                th:text="${isParent
                 ? '학부모는 출석 record를 직접 수정하지 않고 변경 요청을 제출합니다. 교사/원장 승인 후 실제 출결에 반영됩니다.'
                 : '학부모가 제출한 변경 요청을 검토하고 승인 또는 거절할 수 있습니다.'}">
                 학부모는 출석 record를 직접 수정하지 않고 변경 요청을 제출합니다.
             </p>
         </div>
-        <div class="grid w-full gap-2 sm:w-auto sm:grid-flow-col sm:auto-cols-max">
-            <a href="/attendance"
-               class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                출결 화면으로 이동
-            </a>
-            <a th:if="${currentMember?.role?.name() == 'PRINCIPAL'}" href="/domain-audit-logs"
-               class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700">
-                업무 감사 로그 보기
-            </a>
+        <div class="page-actions" th:if="${isStaff}">
+            <a th:href="@{/attendance}" href="/attendance" class="btn btn-secondary">오늘 출결</a>
+            <a th:if="${currentMember?.role?.name() == 'PRINCIPAL'}" th:href="@{/domain-audit-logs}" href="/domain-audit-logs"
+               class="btn btn-ghost">업무 감사 로그 보기</a>
         </div>
     </div>
 
-    <section class="grid grid-cols-1 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <div class="space-y-4">
-            <div th:if="${isParent}" class="rounded-xl border border-gray-200 bg-white p-5">
-                <div class="mb-4">
-                    <h2 class="text-lg font-semibold text-gray-900">출결 변경 요청 보내기</h2>
-                    <p class="text-sm text-gray-500 mt-1">원생, 날짜, 상태를 선택하면 승인 대기 큐로 등록됩니다.</p>
+    <div class="grid gap-6" th:classappend="${isParent} ? 'lg:grid-cols-3' : ''">
+        <section th:if="${isParent}" class="card min-w-0 self-start" aria-labelledby="create-request-title">
+            <div class="card-header">
+                <div>
+                    <h2 id="create-request-title" class="card-title">출결 변경 요청 보내기</h2>
+                    <p class="card-description">원생, 날짜, 상태를 선택하면 교사 검토 대기열에 등록됩니다.</p>
                 </div>
-                <form id="createRequestForm" class="space-y-4">
-                    <div>
-                        <label for="kidId" class="block text-sm font-medium text-gray-700 mb-1">원생</label>
-                        <select id="kidId" name="kidId" required class="h-11 w-full rounded-lg border border-gray-200 px-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200">
-                            <option value="">원생을 선택하세요</option>
-                        </select>
+            </div>
+            <form id="createRequestForm" class="card-body space-y-4">
+                <div class="field">
+                    <label for="kidId" class="label">원생</label>
+                    <select id="kidId" name="kidId" required class="select">
+                        <option value="">원생을 불러오는 중</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="field">
+                        <label for="requestDate" class="label">날짜</label>
+                        <input id="requestDate" name="date" type="date" required class="input">
                     </div>
-                    <div>
-                        <label for="requestDate" class="block text-sm font-medium text-gray-700 mb-1">날짜</label>
-                        <input id="requestDate" name="date" type="date" required
-                               class="h-11 w-full rounded-lg border border-gray-200 px-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200">
-                    </div>
-                    <div>
-                        <label for="requestStatus" class="block text-sm font-medium text-gray-700 mb-1">요청 상태</label>
-                        <select id="requestStatus" name="status" required class="h-11 w-full rounded-lg border border-gray-200 px-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200">
+                    <div class="field">
+                        <label for="requestStatus" class="label">요청 상태</label>
+                        <select id="requestStatus" name="status" required class="select">
                             <option th:each="status : ${attendanceStatuses}" th:value="${status.name()}"
                                     th:text="${status.description}">출석</option>
                         </select>
                     </div>
-                    <div>
-                        <label for="requestNote" class="block text-sm font-medium text-gray-700 mb-1">메모</label>
-                        <textarea id="requestNote" name="note" rows="3" maxlength="255"
-                                  placeholder="예: 병원 진료로 결석 처리 부탁드립니다"
-                                  class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"></textarea>
-                    </div>
-                    <button id="createRequestSubmit" type="submit" class="min-h-11 w-full rounded-lg bg-primary-600 px-4 py-3 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60">
-                        요청 제출
-                    </button>
-                </form>
-            </div>
-
-            <div th:if="${isStaff}" class="rounded-xl border border-gray-200 bg-white p-5">
-                <div class="mb-4">
-                    <h2 class="text-lg font-semibold text-gray-900" th:text="${reviewQueueLabel}">원장 검토 큐</h2>
-                    <p class="text-sm text-gray-500 mt-1">날짜와 반으로 승인 대기 요청을 필터링합니다.</p>
                 </div>
-                <form id="reviewFilterForm" class="space-y-4">
-                    <div>
-                        <label for="filterDate" class="block text-sm font-medium text-gray-700 mb-1">날짜</label>
-                        <input id="filterDate" name="date" type="date"
-                               class="h-11 w-full rounded-lg border border-gray-200 px-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200">
-                    </div>
-                    <div>
-                        <label for="filterClassroomId" class="block text-sm font-medium text-gray-700 mb-1">반 번호</label>
-                        <input id="filterClassroomId" name="classroomId" type="number" min="1"
-                               placeholder="전체 반이면 비워 두세요"
-                               class="h-11 w-full rounded-lg border border-gray-200 px-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200">
-                    </div>
-                    <button type="submit" class="min-h-11 w-full rounded-lg bg-primary-600 px-4 py-3 text-sm font-semibold text-white hover:bg-primary-700">
-                        승인 대기 요청 조회
-                    </button>
-                </form>
-            </div>
-
-            <div class="rounded-xl border border-gray-200 bg-white p-5">
-                <h2 class="text-base font-semibold text-gray-900">처리 기준</h2>
-                <p class="mt-2 text-sm leading-6 text-gray-600">승인은 실제 출결에 반영되고, 거절과 취소는 이력으로 남습니다. 요청 사유를 확인한 뒤 처리해 주세요.</p>
-            </div>
-        </div>
-
-        <div class="space-y-6">
-            <div class="rounded-xl border border-gray-200 bg-white px-5 py-4">
-                <div class="grid gap-4 sm:grid-cols-3">
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">현재 목록 수</p>
-                        <p id="requestCountValue" class="mt-1 text-2xl font-bold text-gray-900">-</p>
-                    </div>
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">목록 유형</p>
-                        <p id="queueTypeValue" class="mt-1 text-base font-semibold text-gray-900"
-                           th:text="${isParent ? '내 요청 목록' : '승인 대기 요청'}">내 요청 목록</p>
-                    </div>
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">처리 원칙</p>
-                        <p class="mt-1 text-sm font-medium text-gray-900 leading-6">승인 반영 · 거절 이력 보존 · 본인 요청 취소</p>
-                    </div>
+                <div class="field">
+                    <label for="requestNote" class="label">메모</label>
+                    <textarea id="requestNote" name="note" rows="3" maxlength="255" class="textarea"
+                              placeholder="예: 병원 진료로 결석 처리 부탁드립니다"></textarea>
                 </div>
+                <button id="createRequestSubmit" type="submit" class="btn btn-primary btn-block">요청 제출</button>
+            </form>
+        </section>
+
+        <section class="card min-w-0" th:classappend="${isParent} ? 'lg:col-span-2' : ''" aria-labelledby="request-list-title">
+            <form th:if="${isStaff}" id="reviewFilterForm" class="toolbar" aria-label="승인 대기 요청 필터">
+                <div class="field">
+                    <label for="filterDate" class="label">날짜</label>
+                    <input id="filterDate" name="date" type="date" class="input sm:w-44">
+                </div>
+                <div class="field sm:w-56">
+                    <label for="filterClassroomId" class="label">반</label>
+                    <select id="filterClassroomId" name="classroomId" class="select">
+                        <option value="">전체 반</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-secondary w-full sm:w-auto">승인 대기 요청 조회</button>
+            </form>
+            <div class="card-header">
+                <div>
+                    <h2 id="request-list-title" class="card-title">
+                        <span th:text="${isParent ? '요청 이력' : '승인 대기 요청'}">요청 이력</span>
+                        <span class="ml-1 font-normal text-gray-500"><span id="requestCountValue">-</span>건</span>
+                    </h2>
+                    <p class="card-description"
+                       th:text="${isParent ? '최근 요청부터 표시합니다. 검토 대기 중인 요청만 취소할 수 있습니다.' : '승인하면 실제 출결에 반영되고, 거절은 사유와 함께 이력으로 남습니다.'}">
+                        최근 요청부터 표시합니다.
+                    </p>
+                </div>
+                <span id="requestLoadingIndicator" class="hidden text-xs text-gray-500" role="status" aria-live="polite">불러오는 중</span>
             </div>
-
-            <div id="requestSuccessBanner"
-                 class="hidden rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700" role="status" aria-live="polite"></div>
-            <div id="requestErrorBanner"
-                 class="hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"></div>
-
-            <div class="md:overflow-hidden md:rounded-xl md:border md:border-gray-200 md:bg-white">
-                <div class="flex items-center justify-between gap-3 px-1 pb-4 md:border-b md:border-gray-200 md:px-6 md:py-4">
-                    <div>
-                        <h2 class="text-lg font-semibold text-gray-900" th:text="${isParent ? '요청 이력' : '승인 대기 요청'}">요청 이력</h2>
-                        <p class="text-sm text-gray-500" th:text="${isParent ? '최근 요청부터 확인할 수 있습니다.' : '학부모가 제출한 요청을 검토하세요.'}">
-                            최근 요청부터 확인할 수 있습니다.
-                        </p>
-                    </div>
-                    <div id="requestLoadingIndicator" class="hidden text-sm font-medium text-primary-700" role="status" aria-live="polite">불러오는 중...</div>
-                </div>
-
-                <div id="requestMobileList" class="space-y-3 md:hidden" role="region" aria-label="출결 요청 목록" aria-live="polite" aria-busy="true">
-                    <div class="px-2 py-8 text-center text-sm leading-6 text-gray-500">요청을 불러오는 중입니다.</div>
-                </div>
-
-                <div class="hidden overflow-x-auto md:block">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <caption class="sr-only">출결 변경 요청 목록</caption>
-                        <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">생성 시각</th>
-                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">원생</th>
-                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">요청 날짜</th>
-                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">상태</th>
-                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">메모</th>
-                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">처리</th>
-                        </tr>
-                        </thead>
-                        <tbody id="requestTableBody" class="divide-y divide-gray-100 bg-white" aria-live="polite">
-                        <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-sm text-gray-500">요청을 불러오는 중입니다.</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
+            <div id="requestList" class="list" aria-live="polite" aria-busy="true">
+                <div class="empty-state"><p class="empty-state-description">요청을 불러오는 중입니다.</p></div>
             </div>
-        </div>
-    </section>
+        </section>
+    </div>
 </main>
 
-<script th:attr="nonce=${cspNonce}" src="/vendor/sweetalert2.all.min.js"></script>
-<script th:attr="nonce=${cspNonce}" th:src="@{/js/app.js}"></script>
 <script th:attr="nonce=${cspNonce}" th:src="@{/js/pages/attendance-requests.js}" src="/js/pages/attendance-requests.js"></script>
 </body>
 </html>

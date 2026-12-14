@@ -1,317 +1,245 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::main}, ~{::script})}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="_csrf" th:content="${_csrf.token}">
-    <meta name="_csrf_parameter_name" th:content="${_csrf.parameterName}">
-    <title>설정 - 유치원 ERP</title>
-
-    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
-    <link rel="stylesheet" th:href="@{/css/custom.css}" href="/css/custom.css">
+    <title>설정 · KinderP</title>
 </head>
-<body class="bg-gray-50">
+<body>
+<main id="settings-page" class="app-main-narrow space-y-6">
+    <form id="logoutAfterPasswordChange" th:action="@{/logout}" method="post" class="hidden">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+    </form>
 
-<header th:replace="~{fragments/header :: header}"></header>
-
-<form id="logoutAfterPasswordChange" th:action="@{/logout}" method="post" class="hidden">
-    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-</form>
-
-<main id="settings-page" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <div class="mb-8">
-        <p class="text-sm font-semibold text-primary-700">계정 설정</p>
-        <h1 class="mt-2 text-3xl font-bold text-gray-900">설정</h1>
-        <p class="mt-3 text-gray-600">로그인 수단, 세션, 알림 설정을 한 곳에서 관리하세요.</p>
+    <div class="page-header mb-0">
+        <div>
+            <p class="page-eyebrow">계정</p>
+            <h1 class="page-title">설정</h1>
+            <p class="page-description">로그인 수단, 세션, 알림 설정을 한 곳에서 관리하세요.</p>
+        </div>
     </div>
 
-    <div th:if="${socialLinkAlertMessage}"
-         class="mb-6 rounded-xl border p-4"
-         th:classappend="${
-             socialLinkAlertTone == 'success' ? ' bg-emerald-50 border-emerald-200' :
-             (socialLinkAlertTone == 'info' ? ' bg-sky-50 border-sky-200' : ' bg-amber-50 border-amber-200')
-         }">
-        <p class="text-sm font-semibold"
-           th:classappend="${
-               socialLinkAlertTone == 'success' ? ' text-emerald-800' :
-               (socialLinkAlertTone == 'info' ? ' text-sky-800' : ' text-amber-800')
-           }"
-           th:text="${socialLinkAlertTitle}">소셜 계정 연결 안내</p>
-        <p class="mt-1 text-sm"
-           th:classappend="${
-               socialLinkAlertTone == 'success' ? ' text-emerald-700' :
-               (socialLinkAlertTone == 'info' ? ' text-sky-700' : ' text-amber-700')
-           }"
-           th:text="${socialLinkAlertMessage}">소셜 계정 연결 상태를 확인하세요.</p>
+    <div th:if="${socialLinkAlertMessage}" class="alert space-y-1" role="status"
+         th:classappend="${socialLinkAlertTone == 'success' ? 'alert-success' : (socialLinkAlertTone == 'info' ? 'alert-info' : 'alert-warning')}">
+        <p class="font-medium" th:text="${socialLinkAlertTitle}">소셜 계정 연결 안내</p>
+        <p th:text="${socialLinkAlertMessage}">소셜 계정 연결 상태를 확인하세요.</p>
     </div>
 
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div class="bg-white rounded-xl border border-gray-200 p-5">
-            <div class="flex items-center justify-between mb-4">
+    <section class="card" aria-labelledby="account-title">
+        <div class="card-header">
+            <h2 id="account-title" class="card-title">계정 정보</h2>
+            <a th:href="@{/profile}" href="/profile" class="btn btn-ghost btn-sm">프로필 보기</a>
+        </div>
+        <div class="card-body py-2">
+            <dl class="dl">
                 <div>
-                    <h2 class="text-lg font-semibold text-gray-900">계정 정보</h2>
-                    <p class="text-sm text-gray-600">기본 계정 정보를 확인하세요</p>
+                    <dt>이메일</dt>
+                    <dd class="break-all" th:text="${currentMember?.email}">user@example.com</dd>
                 </div>
-                <button type="button" data-action="navigate" data-href="/profile" class="inline-flex min-h-9 items-center rounded-lg px-2 text-primary-700 hover:bg-primary-50 hover:text-primary-800 font-medium text-sm">
-                    프로필 보기 &rarr;
-                </button>
-            </div>
-            <div class="space-y-3 text-sm">
-                <div class="flex justify-between py-2 border-b border-gray-100">
-                    <span class="text-gray-600">이메일</span>
-                    <span class="font-medium text-gray-900" th:text="${currentMember?.email}">user@example.com</span>
+                <div>
+                    <dt>이름</dt>
+                    <dd th:text="${currentMember?.name}">-</dd>
                 </div>
-                <div class="flex justify-between py-2 border-b border-gray-100">
-                    <span class="text-gray-600">이름</span>
-                    <span class="font-medium text-gray-900" th:text="${currentMember?.name}">-</span>
+                <div>
+                    <dt>역할</dt>
+                    <dd th:text="${currentMember?.role?.title}">-</dd>
                 </div>
-                <div class="flex justify-between py-2">
-                    <span class="text-gray-600">역할</span>
-                    <span class="font-medium text-gray-900" th:text="${currentMember?.role?.title}">-</span>
+                <div>
+                    <dt>연결된 소셜 로그인</dt>
+                    <dd th:text="${linkedSocialProviderSummary ?: '없음'}">없음</dd>
                 </div>
-                <div class="flex justify-between py-2 border-t border-gray-100 pt-4">
-                    <span class="text-gray-600">연결된 소셜 로그인</span>
-                    <span class="font-medium text-gray-900" th:text="${linkedSocialProviderSummary ?: '없음'}">없음</span>
+                <div>
+                    <dt>비밀번호 로그인</dt>
+                    <dd th:text="${passwordChangeAvailable ? '사용 가능' : '소셜 전용 계정'}">사용 가능</dd>
                 </div>
-                <div class="flex justify-between py-2">
-                    <span class="text-gray-600">비밀번호 로그인</span>
-                    <span class="font-medium text-gray-900" th:text="${passwordChangeAvailable ? '사용 가능' : '소셜 전용 계정'}">사용 가능</span>
-                </div>
+            </dl>
+        </div>
+    </section>
+
+    <section th:if="${currentMember?.role?.name() == 'PRINCIPAL'}" class="card" aria-labelledby="ops-tools-title">
+        <div class="card-header">
+            <div>
+                <h2 id="ops-tools-title" class="card-title">운영 도구</h2>
+                <p class="card-description">인증 사건과 업무 상태 변경 이력은 각각의 감사 로그 화면에서 확인합니다.</p>
             </div>
         </div>
+        <div class="card-body flex flex-wrap gap-2">
+            <a th:href="@{/audit-logs}" href="/audit-logs" class="btn btn-secondary">인증 감사 로그 열기</a>
+            <a th:href="@{/domain-audit-logs}" href="/domain-audit-logs" class="btn btn-secondary">업무 감사 로그 열기</a>
+        </div>
+    </section>
 
-        <div th:if="${currentMember?.role?.name() == 'PRINCIPAL'}" class="bg-white rounded-xl border border-gray-200 p-5">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h2 class="text-lg font-semibold text-gray-900">운영 도구</h2>
-                    <p class="text-sm text-gray-600">인증 사건과 업무 상태 변경 이력을 각각 분리된 감사 로그 화면에서 확인할 수 있습니다.</p>
+    <section class="card" aria-labelledby="social-title">
+        <div class="card-header">
+            <div>
+                <h2 id="social-title" class="card-title">소셜 로그인 연결</h2>
+                <p class="card-description">설정 화면에서 직접 연결한 계정만 허용합니다. Google과 Kakao를 각각 연결하거나 해제할 수 있습니다.</p>
+            </div>
+            <span class="badge"
+                  th:classappend="${linkedSocialProviderSummary != null ? 'badge-success' : 'badge-neutral'}"
+                  th:text="${linkedSocialProviderSummary != null ? '연결됨: ' + linkedSocialProviderSummary : '미연결'}">미연결</span>
+        </div>
+        <div class="list">
+            <div class="px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <p class="text-sm font-medium text-gray-900">Google</p>
+                        <span class="badge" th:classappend="${googleLinked ? 'badge-success' : 'badge-neutral'}"
+                              th:text="${googleLinked ? 'Google 연결됨' : '미연결'}">미연결</span>
+                    </div>
+                    <a th:if="${!googleLinked}" href="/auth/social/link/google" class="btn btn-secondary btn-sm"
+                       th:text="${googleReconnectOnly ? 'Google 재연결' : 'Google 연결'}">Google 연결</a>
+                    <button type="button" th:if="${googleLinked and googleUnlinkAllowed}"
+                            class="js-unlink-social-button btn btn-danger-ghost btn-sm"
+                            data-provider="google" data-provider-label="Google">연결 해제</button>
                 </div>
-                <div class="flex flex-wrap gap-3">
-                   <a href="/audit-logs"
-                       class="inline-flex min-h-11 items-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">
-                        인증 감사 로그 열기
-                    </a>
-                    <a href="/domain-audit-logs"
-                       class="inline-flex min-h-11 items-center rounded-lg border border-primary-200 bg-primary-50 px-4 text-sm font-semibold text-primary-700 hover:bg-primary-100">
-                        업무 감사 로그 열기
-                    </a>
+                <p th:if="${googleReconnectOnly}" class="hint mt-2">
+                    같은 제공자의 소셜 계정은 교체할 수 없습니다. 처음 연결했던 동일한 Google 계정만 다시 연결할 수 있습니다.
+                </p>
+                <p th:if="${googleLinked and googleUnlinkAllowed}" class="hint mt-2">다른 로그인 수단이 남아 있어 연결 해제를 허용합니다.</p>
+                <p th:if="${googleLinked and !googleUnlinkAllowed}" class="mt-2 text-xs text-amber-800" th:text="${googleUnlinkBlockedReason}">
+                    다른 로그인 수단을 먼저 확보해야 연결을 해제할 수 있습니다.
+                </p>
+            </div>
+            <div class="px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <p class="text-sm font-medium text-gray-900">Kakao</p>
+                        <span class="badge" th:classappend="${kakaoLinked ? 'badge-success' : 'badge-neutral'}"
+                              th:text="${kakaoLinked ? 'Kakao 연결됨' : '미연결'}">미연결</span>
+                    </div>
+                    <a th:if="${!kakaoLinked}" href="/auth/social/link/kakao" class="btn btn-secondary btn-sm"
+                       th:text="${kakaoReconnectOnly ? 'Kakao 재연결' : 'Kakao 연결'}">Kakao 연결</a>
+                    <button type="button" th:if="${kakaoLinked and kakaoUnlinkAllowed}"
+                            class="js-unlink-social-button btn btn-danger-ghost btn-sm"
+                            data-provider="kakao" data-provider-label="Kakao">연결 해제</button>
                 </div>
+                <p th:if="${kakaoReconnectOnly}" class="hint mt-2">
+                    같은 제공자의 소셜 계정은 교체할 수 없습니다. 처음 연결했던 동일한 Kakao 계정만 다시 연결할 수 있습니다.
+                </p>
+                <p th:if="${kakaoLinked and kakaoUnlinkAllowed}" class="hint mt-2">다른 로그인 수단이 남아 있어 연결 해제를 허용합니다.</p>
+                <p th:if="${kakaoLinked and !kakaoUnlinkAllowed}" class="mt-2 text-xs text-amber-800" th:text="${kakaoUnlinkBlockedReason}">
+                    다른 로그인 수단을 먼저 확보해야 연결을 해제할 수 있습니다.
+                </p>
             </div>
         </div>
+    </section>
 
-        <div class="bg-white rounded-xl border border-gray-200 p-5 xl:col-span-2">
-            <div class="flex items-center justify-between gap-4 mb-4">
-                <div>
-                    <h2 class="text-lg font-semibold text-gray-900">소셜 로그인 연결</h2>
-                    <p class="text-sm text-gray-600">설정 화면에서 직접 연결한 계정만 허용합니다. Google과 Kakao를 각각 독립적으로 연결하거나 해제할 수 있습니다.</p>
-                </div>
-                <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700"
-                      th:text="${linkedSocialProviderSummary != null ? '연결됨: ' + linkedSocialProviderSummary : '미연결'}">미연결</span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="rounded-xl border border-gray-200 bg-white px-4 py-4">
-                    <div class="flex items-center justify-between gap-3">
-                        <div>
-                            <p class="text-sm font-semibold text-gray-900">Google</p>
-                            <p class="text-xs mt-1" th:classappend="${googleLinked ? ' text-emerald-700' : ' text-gray-500'}"
-                               th:text="${googleLinked ? '연결됨' : '미연결'}">미연결</p>
-                        </div>
-                        <a th:if="${!googleLinked}"
-                           href="/auth/social/link/google"
-                           class="inline-flex min-h-10 items-center justify-center rounded-lg border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-all hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                            <span th:text="${googleReconnectOnly ? 'Google 재연결' : 'Google 연결'}">Google 연결</span>
-                        </a>
-                        <span th:if="${googleLinked}"
-                              class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                            Google 연결됨
-                        </span>
-                    </div>
-                    <p th:if="${googleReconnectOnly}" class="mt-3 text-xs text-amber-700">
-                        같은 제공자의 소셜 계정은 교체할 수 없습니다. 처음 연결했던 동일한 Google 계정만 다시 연결할 수 있습니다.
-                    </p>
-                    <div th:if="${googleLinked}" class="mt-4 rounded-lg border border-gray-100 bg-gray-50 px-4 py-4">
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div>
-                                <p class="text-sm font-medium text-gray-900">Google 계정이 연결되어 있습니다</p>
-                                <p class="text-xs text-gray-600 mt-1" th:if="${googleUnlinkAllowed}">
-                                    다른 로그인 수단이 남아 있어 연결 해제를 허용합니다.
-                                </p>
-                                <p class="text-xs text-amber-700 mt-1" th:if="${!googleUnlinkAllowed}" th:text="${googleUnlinkBlockedReason}">
-                                    다른 로그인 수단을 먼저 확보해야 연결을 해제할 수 있습니다.
-                                </p>
-                            </div>
-                            <button type="button" th:if="${googleUnlinkAllowed}"
-                                    class="js-unlink-social-button inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50"
-                                    data-provider="google"
-                                    data-provider-label="Google">
-                                연결 해제
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="rounded-xl border border-gray-200 bg-white px-4 py-4">
-                    <div class="flex items-center justify-between gap-3">
-                        <div>
-                            <p class="text-sm font-semibold text-gray-900">Kakao</p>
-                            <p class="text-xs mt-1" th:classappend="${kakaoLinked ? ' text-emerald-700' : ' text-gray-500'}"
-                               th:text="${kakaoLinked ? '연결됨' : '미연결'}">미연결</p>
-                        </div>
-                        <a th:if="${!kakaoLinked}"
-                           href="/auth/social/link/kakao"
-                           class="inline-flex min-h-10 items-center justify-center rounded-lg border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-all hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                            <span th:text="${kakaoReconnectOnly ? 'Kakao 재연결' : 'Kakao 연결'}">Kakao 연결</span>
-                        </a>
-                        <span th:if="${kakaoLinked}"
-                              class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                            Kakao 연결됨
-                        </span>
-                    </div>
-                    <p th:if="${kakaoReconnectOnly}" class="mt-3 text-xs text-amber-700">
-                        같은 제공자의 소셜 계정은 교체할 수 없습니다. 처음 연결했던 동일한 Kakao 계정만 다시 연결할 수 있습니다.
-                    </p>
-                    <div th:if="${kakaoLinked}" class="mt-4 rounded-lg border border-gray-100 bg-gray-50 px-4 py-4">
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div>
-                                <p class="text-sm font-medium text-gray-900">Kakao 계정이 연결되어 있습니다</p>
-                                <p class="text-xs text-gray-600 mt-1" th:if="${kakaoUnlinkAllowed}">
-                                    다른 로그인 수단이 남아 있어 연결 해제를 허용합니다.
-                                </p>
-                                <p class="text-xs text-amber-700 mt-1" th:if="${!kakaoUnlinkAllowed}" th:text="${kakaoUnlinkBlockedReason}">
-                                    다른 로그인 수단을 먼저 확보해야 연결을 해제할 수 있습니다.
-                                </p>
-                            </div>
-                            <button type="button" th:if="${kakaoUnlinkAllowed}"
-                                    class="js-unlink-social-button inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50"
-                                    data-provider="kakao"
-                                    data-provider-label="Kakao">
-                                연결 해제
-                            </button>
-                        </div>
-                    </div>
-                </div>
+    <section class="card" aria-labelledby="password-title">
+        <div class="card-header">
+            <div>
+                <h2 id="password-title" class="card-title" th:text="${passwordChangeAvailable ? '비밀번호 변경' : '로컬 비밀번호 설정'}">비밀번호 변경</h2>
+                <p th:if="${passwordChangeAvailable}" class="card-description">변경하면 모든 기기에서 다시 로그인해야 합니다.</p>
+                <p th:if="${!passwordChangeAvailable}" class="card-description">현재 계정은 소셜 로그인 전용입니다. 로컬 비밀번호를 설정하면 이메일/비밀번호 로그인도 함께 사용할 수 있습니다.</p>
             </div>
         </div>
-
-        <div class="bg-white rounded-xl border border-gray-200 p-5">
-            <h2 class="text-lg font-semibold text-gray-900 mb-2" th:text="${passwordChangeAvailable ? '비밀번호 변경' : '로컬 비밀번호 설정'}">비밀번호 변경</h2>
-            <p th:if="${passwordChangeAvailable}" class="text-sm text-gray-600 mb-4">보안을 위해 정기적으로 비밀번호를 변경하세요</p>
-            <p th:if="${!passwordChangeAvailable}" class="text-sm text-gray-600 mb-4">현재 계정은 소셜 로그인 전용입니다. 여기서 로컬 비밀번호를 설정하면 이메일/비밀번호 로그인도 함께 사용할 수 있습니다.</p>
-
-            <form th:if="${passwordChangeAvailable}" id="passwordForm" class="space-y-4">
-                <div>
-                <label for="currentPassword" class="block text-sm font-medium text-gray-700 mb-1">현재 비밀번호</label>
-                    <input type="password" id="currentPassword" autocomplete="current-password" required class="h-11 w-full px-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+        <div class="card-body">
+            <form th:if="${passwordChangeAvailable}" id="passwordForm" class="max-w-sm space-y-4">
+                <div class="field">
+                    <label for="currentPassword" class="label">현재 비밀번호</label>
+                    <input type="password" id="currentPassword" autocomplete="current-password" required class="input">
                 </div>
-                <div>
-                <label for="newPassword" class="block text-sm font-medium text-gray-700 mb-1">새 비밀번호</label>
-                    <input type="password" id="newPassword" autocomplete="new-password" required minlength="8" class="h-11 w-full px-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
-                    <p class="text-xs text-gray-500 mt-1">최소 8자 이상 입력하세요</p>
+                <div class="field">
+                    <label for="newPassword" class="label">새 비밀번호</label>
+                    <input type="password" id="newPassword" autocomplete="new-password" required minlength="8" class="input" aria-describedby="newPasswordHint">
+                    <p id="newPasswordHint" class="hint">8자 이상 입력하세요.</p>
                 </div>
-                <div>
-                <label for="confirmPassword" class="block text-sm font-medium text-gray-700 mb-1">새 비밀번호 확인</label>
-                    <input type="password" id="confirmPassword" autocomplete="new-password" required minlength="8" class="h-11 w-full px-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <div class="field">
+                    <label for="confirmPassword" class="label">새 비밀번호 확인</label>
+                    <input type="password" id="confirmPassword" autocomplete="new-password" required minlength="8" class="input">
                 </div>
-                <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-700">
-                    비밀번호 변경
-                </button>
+                <button type="submit" class="btn btn-primary">비밀번호 변경</button>
             </form>
 
-            <form th:if="${!passwordChangeAvailable}" id="bootstrapPasswordForm" class="space-y-4">
-                <div>
-                    <label for="bootstrapNewPassword" class="block text-sm font-medium text-gray-700 mb-1">새 비밀번호</label>
-                    <input type="password" id="bootstrapNewPassword" autocomplete="new-password" required minlength="8" class="h-11 w-full px-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
-                    <p class="text-xs text-gray-500 mt-1">최소 8자 이상 입력하세요</p>
+            <form th:if="${!passwordChangeAvailable}" id="bootstrapPasswordForm" class="max-w-sm space-y-4">
+                <div class="field">
+                    <label for="bootstrapNewPassword" class="label">새 비밀번호</label>
+                    <input type="password" id="bootstrapNewPassword" autocomplete="new-password" required minlength="8" class="input" aria-describedby="bootstrapNewPasswordHint">
+                    <p id="bootstrapNewPasswordHint" class="hint">8자 이상 입력하세요.</p>
                 </div>
-                <div>
-                    <label for="bootstrapConfirmPassword" class="block text-sm font-medium text-gray-700 mb-1">새 비밀번호 확인</label>
-                    <input type="password" id="bootstrapConfirmPassword" autocomplete="new-password" required minlength="8" class="h-11 w-full px-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <div class="field">
+                    <label for="bootstrapConfirmPassword" class="label">새 비밀번호 확인</label>
+                    <input type="password" id="bootstrapConfirmPassword" autocomplete="new-password" required minlength="8" class="input">
                 </div>
-                <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-700">
-                    로컬 비밀번호 설정
-                </button>
+                <button type="submit" class="btn btn-primary">로컬 비밀번호 설정</button>
             </form>
         </div>
+    </section>
 
-        <div class="bg-white rounded-xl border border-gray-200 p-5 xl:col-span-2">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-4">
+    <section class="card" aria-labelledby="sessions-title">
+        <div class="card-header">
+            <div>
+                <h2 id="sessions-title" class="card-title">활성 세션 관리</h2>
+                <p class="card-description">세션을 종료하면 그 기기의 로그인이 즉시 풀리고 다시 로그인해야 합니다.</p>
+            </div>
+            <button type="button" id="revokeOtherSessionsButton" class="btn btn-danger-ghost btn-sm" disabled>
+                다른 기기 로그아웃
+            </button>
+        </div>
+        <div id="sessionErrorBanner" class="alert alert-danger mx-5 mt-4 hidden" role="alert"></div>
+        <div id="sessionList" class="list" role="region" aria-label="활성 세션 목록" aria-live="polite" aria-busy="true">
+            <p class="px-5 py-6 text-sm text-gray-500">활성 세션을 불러오는 중입니다.</p>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="notification-settings-title">
+        <div class="card-header">
+            <div>
+                <h2 id="notification-settings-title" class="card-title">알림 설정</h2>
+                <p class="card-description">현재 계정은 기본 알림 정책을 사용합니다. 항목별 변경은 아직 지원하지 않습니다.</p>
+            </div>
+        </div>
+        <div class="list">
+            <div class="row-item">
                 <div>
-                    <h2 class="text-lg font-semibold text-gray-900">활성 세션 관리</h2>
-                    <p class="text-sm text-gray-600 mt-1">로그인된 기기와 최근 활동 시각을 확인하고, 다른 기기 세션을 즉시 종료할 수 있습니다.</p>
+                    <p class="text-sm font-medium text-gray-900">알림장 알림</p>
+                    <p class="hint">새 알림장이 도착하면 알림을 받습니다.</p>
                 </div>
-                <button type="button" id="revokeOtherSessionsButton"
-                        class="inline-flex min-h-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-100 px-4 text-sm font-medium text-gray-400 transition-colors disabled:cursor-not-allowed"
-                        disabled>
-                    다른 기기 로그아웃
-                </button>
+                <span class="flex items-center gap-2 text-xs text-gray-500">
+                    <input type="checkbox" checked disabled aria-label="알림장 알림 기본 수신" class="checkbox accent-primary-600">
+                    받음
+                </span>
             </div>
-
-            <div id="sessionInfoBanner" class="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
-                세션 종료는 refresh token과 access token을 함께 무효화합니다. 종료된 기기는 즉시 다시 로그인해야 합니다.
-            </div>
-
-            <div id="sessionErrorBanner" class="hidden mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"></div>
-
-            <div id="sessionList" class="max-h-[34rem] overflow-y-auto rounded-xl border border-gray-200 bg-white" role="region" aria-label="활성 세션 목록" aria-live="polite" aria-busy="true">
-                <div class="border-dashed border-gray-200 bg-gray-50 px-4 py-5 text-sm text-gray-500">
-                    활성 세션을 불러오는 중입니다.
+            <div class="row-item">
+                <div>
+                    <p class="text-sm font-medium text-gray-900">공지사항 알림</p>
+                    <p class="hint">중요 공지사항을 알려드립니다.</p>
                 </div>
+                <span class="flex items-center gap-2 text-xs text-gray-500">
+                    <input type="checkbox" checked disabled aria-label="공지사항 알림 기본 수신" class="checkbox accent-primary-600">
+                    받음
+                </span>
+            </div>
+            <div class="row-item">
+                <div>
+                    <p class="text-sm font-medium text-gray-900">출석 확인 알림</p>
+                    <p class="hint">자녀의 등·하원 시 알림을 받습니다.</p>
+                </div>
+                <span class="flex items-center gap-2 text-xs text-gray-500">
+                    <input type="checkbox" disabled aria-label="출석 확인 알림 기본 미수신" class="checkbox accent-primary-600">
+                    받지 않음
+                </span>
             </div>
         </div>
+    </section>
 
-        <div class="bg-white rounded-xl border border-gray-200 p-5">
-            <h2 class="text-lg font-semibold text-gray-900 mb-2">알림 설정</h2>
-            <p class="text-sm text-gray-600 mb-4">현재 계정은 기본 알림 정책을 사용합니다.</p>
-
-            <div class="space-y-3">
-                <label class="flex min-h-12 items-center justify-between gap-4 py-2">
-                    <div>
-                        <p class="font-medium text-gray-900">알림장 알림</p>
-                        <p class="text-xs text-gray-500">새 알림장이 도착하면 알림을 받습니다</p>
-                    </div>
-                    <input type="checkbox" checked disabled aria-label="알림장 알림 기본 수신"
-                           class="h-8 w-8 flex-shrink-0 text-primary-600 rounded focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60">
-                </label>
-                <label class="flex min-h-12 items-center justify-between gap-4 py-2">
-                    <div>
-                        <p class="font-medium text-gray-900">공지사항 알림</p>
-                        <p class="text-xs text-gray-500">중요 공지사항을 알려드립니다</p>
-                    </div>
-                    <input type="checkbox" checked disabled aria-label="공지사항 알림 기본 수신"
-                           class="h-8 w-8 flex-shrink-0 text-primary-600 rounded focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60">
-                </label>
-                <label class="flex min-h-12 items-center justify-between gap-4 py-2">
-                    <div>
-                        <p class="font-medium text-gray-900">출석 확인 알림</p>
-                        <p class="text-xs text-gray-500">자녀의 등/하원 시 알림을 받습니다</p>
-                    </div>
-                    <input type="checkbox" disabled aria-label="출석 확인 알림 기본 미수신"
-                           class="h-8 w-8 flex-shrink-0 text-primary-600 rounded focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60">
-                </label>
-            </div>
+    <section class="card" aria-labelledby="app-info-title">
+        <div class="card-header">
+            <h2 id="app-info-title" class="card-title">앱 정보</h2>
         </div>
-
-        <div class="bg-white rounded-xl border border-gray-200 p-5">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">앱 정보</h2>
-            <div class="space-y-2 text-sm">
-                <div class="flex justify-between py-2">
-                    <span class="text-gray-600">앱 버전</span>
-                    <span class="font-medium text-gray-900">1.0.0</span>
+        <div class="card-body py-2">
+            <dl class="dl">
+                <div>
+                    <dt>앱 버전</dt>
+                    <dd>1.0.0</dd>
                 </div>
-                <div class="flex justify-between py-2">
-                    <span class="text-gray-600">마지막 업데이트</span>
-                    <span class="font-medium text-gray-900">2025-01-13</span>
+                <div>
+                    <dt>마지막 업데이트</dt>
+                    <dd>2025-01-13</dd>
                 </div>
-            </div>
+            </dl>
         </div>
-    </div>
+    </section>
 </main>
-
-<script th:attr="nonce=${cspNonce}" src="/vendor/htmx.min.js"></script>
-<script th:attr="nonce=${cspNonce}" defer src="/vendor/alpine.min.js"></script>
-<script th:attr="nonce=${cspNonce}" src="/vendor/sweetalert2.all.min.js"></script>
-<script th:attr="nonce=${cspNonce}" th:src="@{/js/app.js}"></script>
 
 <script th:attr="nonce=${cspNonce}" th:src="@{/js/pages/settings-page.js}" src="/js/pages/settings-page.js"></script>
 </body>
