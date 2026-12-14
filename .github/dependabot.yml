@@ -5,6 +5,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      # jjwt-api/impl/jackson must share one version, or token parsing fails at runtime.
+      jjwt:
+        patterns:
+          - "io.jsonwebtoken:*"
+    ignore:
+      # Spring Boot 4 is a separate migration; springdoc 3.x requires Boot 4.
+      - dependency-name: "org.springframework.boot"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.springdoc:*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: "/"
     schedule:
