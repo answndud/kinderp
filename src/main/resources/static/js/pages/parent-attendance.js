@@ -33,42 +33,42 @@
     function renderKid(kid, records) {
         const sorted = [...records].sort((a, b) => String(b.date).localeCompare(String(a.date)));
         const stats = summary(records)
-            .map(([label, value]) => `<div><dt class="stat-label">${label}</dt><dd class="text-lg font-semibold tabular-nums text-gray-900">${value}</dd></div>`)
+            .map(([label, value]) => `<div class="stat !px-4 !py-4"><p class="stat-label">${label}</p><p class="stat-value !mt-2 !text-[32px]">${value}</p></div>`)
             .join('');
         const rows = sorted.length
             ? sorted.map((r) => `
                 <tr>
-                    <td class="whitespace-nowrap tabular-nums">${escape(r.date)}</td>
+                    <td class="whitespace-nowrap font-medium tabular-nums">${escape(r.date)}</td>
                     <td>${window.Labels.badge('attendance', r.status)}</td>
                     <td class="tabular-nums">${time(r.dropOffTime)}</td>
                     <td class="tabular-nums">${time(r.pickUpTime)}</td>
-                    <td class="hidden sm:table-cell">${escape(r.note || '')}</td>
+                    <td class="hidden text-muted sm:table-cell">${escape(r.note || '')}</td>
                 </tr>`).join('')
             : '<tr><td colspan="5"><div class="empty-state"><p class="empty-state-description">이 달에 기록된 출결이 없습니다.</p></div></td></tr>';
 
         return `
-            <section class="card" aria-label="${escape(kid.name)} 출결">
-                <div class="card-header">
-                    <div>
-                        <h3 class="card-title">${escape(kid.name)}</h3>
-                        <p class="card-description">${escape(kid.classroomName || '반 미배정')}</p>
-                    </div>
+            <section aria-label="${escape(kid.name)} 출결">
+                <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule pb-3">
+                    <h3 class="section-title">${escape(kid.name)}</h3>
+                    <p class="eyebrow">${escape(kid.classroomName || '반 미배정')}</p>
                 </div>
-                <dl class="grid grid-cols-4 gap-3 border-b border-gray-200 px-5 py-4">${stats}</dl>
-                <div class="table-wrap">
-                    <table class="table">
-                        <caption class="sr-only">${escape(kid.name)} 월간 출결 기록</caption>
-                        <thead>
-                        <tr>
-                            <th scope="col">날짜</th>
-                            <th scope="col">상태</th>
-                            <th scope="col">등원</th>
-                            <th scope="col">하원</th>
-                            <th scope="col" class="hidden sm:table-cell">메모</th>
-                        </tr>
-                        </thead>
-                        <tbody>${rows}</tbody>
-                    </table>
+                <div class="stat-band mb-6 !grid-cols-4">${stats}</div>
+                <div class="card">
+                    <div class="table-wrap">
+                        <table class="table">
+                            <caption class="sr-only">${escape(kid.name)} 월간 출결 기록</caption>
+                            <thead>
+                            <tr>
+                                <th scope="col">날짜</th>
+                                <th scope="col">상태</th>
+                                <th scope="col">등원</th>
+                                <th scope="col">하원</th>
+                                <th scope="col" class="hidden sm:table-cell">메모</th>
+                            </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
                 </div>
             </section>`;
     }

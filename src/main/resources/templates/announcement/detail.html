@@ -6,11 +6,9 @@
 </head>
 <body>
 <main class="app-main-narrow">
-    <nav class="mb-4" aria-label="이동 경로">
-        <a th:href="@{/announcements}" href="/announcements" class="btn btn-ghost btn-sm -ml-2.5">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/>
-            </svg>
+    <nav class="mb-8" aria-label="이동 경로">
+        <a th:href="@{/announcements}" href="/announcements" class="btn btn-ghost btn-sm -ml-3">
+            <span aria-hidden="true">&larr;</span>
             공지사항 목록
         </a>
     </nav>
@@ -18,27 +16,38 @@
     <div th:if="${message}" class="alert alert-success mb-4" role="status" th:text="${message}">완료</div>
     <div th:if="${error}" class="alert alert-danger mb-4" role="alert" th:text="${error}">오류</div>
 
-    <article class="card">
-        <header class="border-b border-gray-200 px-5 py-5">
-            <div class="mb-2 flex flex-wrap items-center gap-2">
+    <article>
+        <header class="border-b-2 border-rule pb-8">
+            <p class="page-eyebrow mb-4 flex flex-wrap items-center gap-2">
                 <span th:if="${announcement.isImportant}" class="badge badge-warning">중요</span>
-                <span class="text-xs text-gray-500" th:text="${announcement.kindergartenName}">유치원명</span>
-            </div>
-            <h1 class="page-title break-words" th:text="${announcement.title}">공지사항 제목</h1>
-            <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
-                <span th:text="${announcement.writerName}">작성자</span>
-                <span class="tabular-nums" th:text="${#temporals.format(announcement.createdAt, 'yyyy-MM-dd HH:mm')}">2025-01-10 14:30</span>
-                <span class="tabular-nums" th:text="|조회 ${announcement.viewCount}|">조회 0</span>
-                <span th:if="${announcement.updatedAt != announcement.createdAt}" class="tabular-nums"
-                      th:text="${#temporals.format(announcement.updatedAt, 'yyyy-MM-dd HH:mm')} + ' 수정됨'">수정됨</span>
+                <span th:text="${announcement.kindergartenName}">유치원명</span>
             </p>
+            <h1 class="page-title break-words" th:text="${announcement.title}">공지사항 제목</h1>
+            <dl class="mt-8 flex flex-wrap gap-x-10 gap-y-3 text-sm">
+                <div>
+                    <dt class="text-2xs font-semibold text-muted">작성자</dt>
+                    <dd class="mt-1" th:text="${announcement.writerName}">작성자</dd>
+                </div>
+                <div>
+                    <dt class="text-2xs font-semibold text-muted">작성일</dt>
+                    <dd class="mt-1 tabular-nums" th:text="${#temporals.format(announcement.createdAt, 'yyyy-MM-dd HH:mm')}">2025-01-10 14:30</dd>
+                </div>
+                <div>
+                    <dt class="text-2xs font-semibold text-muted">조회</dt>
+                    <dd class="mt-1 tabular-nums" th:text="${announcement.viewCount}">0</dd>
+                </div>
+                <div th:if="${announcement.updatedAt != announcement.createdAt}">
+                    <dt class="text-2xs font-semibold text-muted">수정</dt>
+                    <dd class="mt-1 tabular-nums" th:text="${#temporals.format(announcement.updatedAt, 'yyyy-MM-dd HH:mm')} + ' 수정됨'">수정됨</dd>
+                </div>
+            </dl>
         </header>
 
-        <div class="card-body">
-            <div class="prose-content whitespace-pre-wrap break-words" th:text="${announcement.content}">공지사항 내용</div>
+        <div class="py-10">
+            <div class="prose-content max-w-[65ch] whitespace-pre-wrap break-words text-[15px]" th:text="${announcement.content}">공지사항 내용</div>
         </div>
 
-        <footer class="card-footer flex-wrap" th:if="${currentMember != null}">
+        <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5" th:if="${currentMember != null}">
             <form th:action="@{/announcement/{id}/toggle-important(id=${announcement.id})}" method="post">
                 <button type="submit" class="btn btn-secondary btn-sm"
                         th:text="${announcement.isImportant} ? '중요 해제' : '중요 표시'">중요 표시</button>

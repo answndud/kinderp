@@ -49,16 +49,16 @@
         ];
         if (request.reviewedBy) meta.push(`처리자 ${escape(request.reviewedBy.name)}`);
         const note = request.note
-            ? `<p class="mt-1.5 text-sm text-gray-700">${escape(request.note)}</p>`
+            ? `<p class="mt-2 max-w-[60ch] text-sm text-ink">${escape(request.note)}</p>`
             : '';
         const rejection = request.rejectionReason
-            ? `<p class="mt-1 text-xs text-red-700">거절 사유: ${escape(request.rejectionReason)}</p>`
+            ? `<p class="mt-1.5 text-xs font-medium text-red-600">거절 사유: ${escape(request.rejectionReason)}</p>`
             : '';
         return `<div class="row-item flex-col items-stretch sm:flex-row sm:items-start">
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="cell-primary">${escape(request.kid?.name)}</span>
-                    <span class="text-xs text-gray-500">요청 상태</span>
+                    <span class="text-lg text-ink">${escape(request.kid?.name)}</span>
+                    <span class="eyebrow">요청 상태</span>
                     ${window.Labels.badge('attendance', request.requestedStatus)}
                 </div>
                 <p class="cell-secondary mt-1">${meta.join(' · ')}</p>

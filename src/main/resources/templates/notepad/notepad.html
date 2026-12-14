@@ -8,16 +8,13 @@
 <main class="app-main" id="notepad-page" th:attr="data-role=${currentMember?.role?.name()},data-kindergarten-id=${currentMember?.kindergartenId}">
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">소통</p>
+            <p class="page-eyebrow">소통 · <span class="tracking-caps">NOTEPAD</span></p>
             <h1 class="page-title">알림장</h1>
             <p class="page-description" th:text="${currentMember?.role?.name() == 'PARENT' ? '내 아이에게 전달된 알림장을 먼저 확인하세요.' : '반과 원아별 알림장을 확인하고 필요한 내용을 작성하세요.'}">반과 원아별 알림장을 확인하고 필요한 내용을 작성하세요.</p>
         </div>
         <div class="page-actions"
              th:if="${currentMember != null and (currentMember.role?.name() == 'PRINCIPAL' or currentMember.role?.name() == 'TEACHER')}">
             <a id="createNotepadBtn" th:href="@{/notepad/write}" href="/notepad/write" class="btn btn-primary">
-                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                </svg>
                 알림장 작성
             </a>
         </div>
@@ -40,7 +37,7 @@
                     <option value="">전체 원생</option>
                 </select>
             </div>
-            <p id="notepadStatus" class="ml-auto self-center text-xs text-gray-500" role="status" aria-live="polite">알림장을 불러오는 중입니다.</p>
+            <p id="notepadStatus" class="ml-auto self-center text-xs text-muted" role="status" aria-live="polite">알림장을 불러오는 중입니다.</p>
         </div>
 
         <div id="notepad-list"

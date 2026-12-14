@@ -18,13 +18,14 @@
     function setAttendanceStatus(message, isError = false) {
         statusLine.textContent = message;
         statusLine.classList.toggle('text-red-600', isError);
-        statusLine.classList.toggle('text-gray-500', !isError);
+        statusLine.classList.toggle('text-muted', !isError);
     }
 
     function renderMessage(message, isError = false) {
         const text = `<p class="empty-state-description${isError ? ' text-red-600' : ''}">${escape(message)}</p>`;
         tableBody.innerHTML = `<tr><td colspan="7"><div class="empty-state">${text}</div></td></tr>`;
         mobileList.innerHTML = `<div class="empty-state">${text}</div>`;
+        summaryBand.classList.add('hidden');
     }
 
     function currentBadge(status) {
@@ -51,11 +52,11 @@
         };
     }
 
-    function renderTableRow(row) {
+    function renderTableRow(row, index) {
         const kidName = escape(row.kidName || '이름 없음');
         const c = controls(row, kidName, { compact: false });
         return `<tr data-attendance-row="${escape(row.kidId)}">
-            <td class="cell-primary whitespace-nowrap">${kidName}</td>
+            <td class="whitespace-nowrap"><span class="mr-3 inline-block w-6 tabular-nums text-subtle" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><span class="cell-primary">${kidName}</span></td>
             <td data-current-status>${currentBadge(row.status)}</td>
             <td>${c.status}</td>
             <td>${c.dropOff}</td>
@@ -65,12 +66,12 @@
         </tr>`;
     }
 
-    function renderMobileRow(row) {
+    function renderMobileRow(row, index) {
         const kidName = escape(row.kidName || '이름 없음');
         const c = controls(row, kidName, { compact: true });
-        return `<div class="space-y-3 px-5 py-4" data-attendance-row="${escape(row.kidId)}">
+        return `<div class="space-y-3 px-6 py-4" data-attendance-row="${escape(row.kidId)}">
             <div class="flex items-center justify-between gap-3">
-                <p class="cell-primary">${kidName}</p>
+                <p class="cell-primary"><span class="mr-2 tabular-nums text-subtle" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>${kidName}</p>
                 <span data-current-status>${currentBadge(row.status)}</span>
             </div>
             <div class="grid grid-cols-2 gap-2">
@@ -81,6 +82,17 @@
             </div>
             ${c.save}
         </div>`;
+    }
+
+    const summaryBand = document.getElementById('attendanceSummary');
+
+    function renderSummary(rows) {
+        const count = (...keys) => rows.filter((row) => keys.includes(row.status)).length;
+        document.getElementById('sumTotal').textContent = rows.length;
+        document.getElementById('sumAttended').textContent = count('PRESENT', 'LATE');
+        document.getElementById('sumAbsent').textContent = count('ABSENT', 'SICK_LEAVE');
+        document.getElementById('sumNone').textContent = rows.filter((row) => !row.status).length;
+        summaryBand.classList.remove('hidden');
     }
 
     function summarize(rows) {
@@ -124,6 +136,7 @@
         }
 
         setAttendanceStatus(summarize(rows));
+        renderSummary(rows);
         tableBody.innerHTML = rows.map(renderTableRow).join('');
         mobileList.innerHTML = rows.map(renderMobileRow).join('');
     }

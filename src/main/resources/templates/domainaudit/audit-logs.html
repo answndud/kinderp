@@ -8,10 +8,10 @@
 <main data-audit-kind="domain" class="app-main">
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">원장 감사 콘솔</p>
+            <p class="page-eyebrow">원장 감사 · <span class="tracking-caps">AUDIT</span></p>
             <h1 class="page-title">업무 감사 로그</h1>
             <p class="page-description">입학, 출결 요청, 공지 수정/삭제 같은 비즈니스 상태 변경 이력을 유치원 단위로 추적합니다.</p>
-            <p id="auditStatus" class="mt-2 text-xs text-gray-500" role="status" aria-live="polite">업무 감사 로그를 불러오는 중입니다.</p>
+            <p id="auditStatus" class="eyebrow mt-4 normal-case" role="status" aria-live="polite">업무 감사 로그를 불러오는 중입니다.</p>
         </div>
         <div class="page-actions">
             <a th:href="@{/attendance-requests}" href="/attendance-requests" class="btn btn-ghost">출결 요청 보기</a>
@@ -26,7 +26,7 @@
                 <h2 id="domain-audit-list-title" class="card-title">이벤트 목록</h2>
                 <p class="card-description">최근 이벤트부터 정렬됩니다. 로그인 같은 보안 사건은 인증 감사 로그에서 봅니다.</p>
             </div>
-            <p id="loadingIndicator" class="hidden text-xs text-gray-500" role="status" aria-live="polite">불러오는 중...</p>
+            <p id="loadingIndicator" class="eyebrow hidden" role="status" aria-live="polite">불러오는 중...</p>
         </div>
 
         <form id="auditFilterForm" class="toolbar">
@@ -68,13 +68,13 @@
                     <option value="100">100개</option>
                 </select>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 sm:ml-auto">
                 <button type="submit" class="btn btn-primary">조회</button>
                 <button type="button" id="resetFiltersButton" class="btn btn-ghost">초기화</button>
             </div>
         </form>
 
-        <div id="errorBanner" class="alert alert-danger mx-5 mt-4 hidden" role="alert"></div>
+        <div id="errorBanner" class="alert alert-danger mx-6 mt-4 hidden" role="alert"></div>
 
         <div class="table-wrap">
             <table class="table">
@@ -91,14 +91,14 @@
                 </thead>
                 <tbody id="auditTableBody" aria-live="polite">
                 <tr>
-                    <td colspan="6" class="py-12 text-center text-sm text-gray-500">로그를 불러오는 중...</td>
+                    <td colspan="6" class="py-12 text-center text-sm text-muted">로그를 불러오는 중...</td>
                 </tr>
                 </tbody>
             </table>
         </div>
 
         <div class="card-footer">
-            <p id="paginationSummary" class="text-xs text-gray-500">-</p>
+            <p id="paginationSummary" class="text-xs tabular-nums text-muted">-</p>
             <div class="flex items-center gap-2">
                 <button type="button" id="prevPageButton" class="btn btn-secondary btn-sm">이전</button>
                 <button type="button" id="nextPageButton" class="btn btn-secondary btn-sm">다음</button>

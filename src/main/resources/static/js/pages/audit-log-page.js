@@ -143,7 +143,7 @@
 
     const renderAuthRow = log => `
         <tr>
-            <td class="whitespace-nowrap text-gray-500">${escape(formatDateTime(log.createdAt))}</td>
+            <td class="whitespace-nowrap tabular-nums text-muted">${escape(formatDateTime(log.createdAt))}</td>
             <td class="whitespace-nowrap"><span class="badge badge-neutral">${escape(labelText('authEvent', log.eventType))}</span></td>
             <td class="whitespace-nowrap">${window.Labels.badge('authResult', log.result)}</td>
             <td>
@@ -152,12 +152,12 @@
             </td>
             <td class="whitespace-nowrap">${log.provider ? window.Labels.badge('provider', log.provider) : '-'}</td>
             <td class="whitespace-nowrap">${escape(log.reason || '-')}</td>
-            <td class="whitespace-nowrap tabular-nums text-gray-500">${escape(log.clientIp || '-')}</td>
+            <td class="whitespace-nowrap tabular-nums text-muted">${escape(log.clientIp || '-')}</td>
         </tr>`;
 
     const renderDomainRow = log => `
         <tr>
-            <td class="whitespace-nowrap text-gray-500">${escape(formatDateTime(log.createdAt))}</td>
+            <td class="whitespace-nowrap tabular-nums text-muted">${escape(formatDateTime(log.createdAt))}</td>
             <td class="whitespace-nowrap">
                 <div class="cell-primary">${escape(log.actorName || '시스템')}</div>
                 <div class="cell-secondary">${log.actorRole ? escape(window.Labels.text('role', log.actorRole)) : '-'}</div>
@@ -168,8 +168,8 @@
                 <div class="cell-secondary">#${escape(log.targetId ?? '-')}</div>
             </td>
             <td class="min-w-[12rem] max-w-[20rem]">${escape(log.summary || '-')}</td>
-            <td class="max-w-[16rem] text-xs text-gray-500">${log.metadataJson
-                ? `<details><summary class="cursor-pointer font-medium text-primary-700">보기</summary><pre class="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-5">${escape(log.metadataJson)}</pre></details>`
+            <td class="max-w-[16rem] text-xs text-muted">${log.metadataJson
+                ? `<details><summary class="cursor-pointer font-semibold text-ink underline underline-offset-2">보기</summary><pre class="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words border border-rule bg-[#F7F7F8] p-2 font-mono text-[11px] leading-5">${escape(log.metadataJson)}</pre></details>`
                 : '-'}</td>
         </tr>`;
 

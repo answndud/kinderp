@@ -9,7 +9,7 @@
       th:attr="data-member-name=${currentMember?.name},data-member-phone=${currentMember?.phone}">
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">계정</p>
+            <p class="page-eyebrow">계정 · <span class="tracking-caps">ACCOUNT</span></p>
             <h1 class="page-title">프로필</h1>
             <p class="page-description">이름, 연락처, 역할 정보를 확인하고 필요한 항목만 수정하세요.</p>
         </div>
@@ -19,40 +19,38 @@
         </div>
     </div>
 
-    <section class="card" aria-labelledby="profile-name">
-        <div class="card-header justify-start">
-            <span class="avatar h-10 w-10 text-sm"
+    <section aria-labelledby="profile-name">
+        <div class="mb-2 flex items-end gap-4 border-b border-rule pb-4">
+            <span class="avatar h-12 w-12 text-lg"
                   th:text="${#strings.toUpperCase(#strings.substring(currentMember?.name ?: 'U', 0, 1))}">U</span>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
                 <h2 id="profile-name" class="card-title" data-profile-field="name" th:text="${currentMember?.name}">사용자명</h2>
                 <p class="card-description break-all" th:text="${currentMember?.email}">user@example.com</p>
             </div>
-            <span class="badge badge-primary ml-auto" th:text="${currentMember?.role?.title}">역할</span>
+            <span class="badge badge-primary" th:text="${currentMember?.role?.title}">역할</span>
         </div>
-        <div class="card-body py-2">
-            <dl class="dl">
-                <div>
-                    <dt>이름</dt>
-                    <dd data-profile-field="name" th:text="${currentMember?.name}">-</dd>
-                </div>
-                <div>
-                    <dt>역할</dt>
-                    <dd th:text="${currentMember?.role?.title}">-</dd>
-                </div>
-                <div>
-                    <dt>이메일</dt>
-                    <dd class="break-all" th:text="${currentMember?.email}">-</dd>
-                </div>
-                <div>
-                    <dt>전화번호</dt>
-                    <dd data-profile-field="phone" th:text="${currentMember?.phone ?: '-'}">-</dd>
-                </div>
-                <div>
-                    <dt>가입일</dt>
-                    <dd th:text="${currentMember?.createdAt != null ? #temporals.format(currentMember.createdAt, 'yyyy-MM-dd') : '-'}">-</dd>
-                </div>
-            </dl>
-        </div>
+        <dl class="dl">
+            <div>
+                <dt>이름</dt>
+                <dd data-profile-field="name" th:text="${currentMember?.name}">-</dd>
+            </div>
+            <div>
+                <dt>역할</dt>
+                <dd th:text="${currentMember?.role?.title}">-</dd>
+            </div>
+            <div>
+                <dt>이메일</dt>
+                <dd class="break-all" th:text="${currentMember?.email}">-</dd>
+            </div>
+            <div>
+                <dt>전화번호</dt>
+                <dd data-profile-field="phone" th:text="${currentMember?.phone ?: '-'}">-</dd>
+            </div>
+            <div>
+                <dt>가입일</dt>
+                <dd th:text="${currentMember?.createdAt != null ? #temporals.format(currentMember.createdAt, 'yyyy-MM-dd') : '-'}">-</dd>
+            </div>
+        </dl>
     </section>
 </main>
 

@@ -9,14 +9,14 @@
       th:attr="data-kindergarten-id=${currentMember?.kindergartenId}">
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">반</p>
+            <p class="page-eyebrow">반 · <span class="tracking-caps">CLASSROOMS</span></p>
             <h1 class="page-title">반 관리</h1>
             <p class="page-description" th:if="${currentMember?.kindergartenName != null}">반 구성과 담임 배정 상태를 확인합니다.</p>
             <p class="page-description" th:if="${currentMember?.kindergartenName == null}">소속 유치원이 없습니다. 먼저 승인·배정을 완료하세요.</p>
         </div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid gap-10 lg:grid-cols-3">
         <section class="card lg:order-last" aria-labelledby="classroom-create-title">
             <div class="card-header">
                 <div>

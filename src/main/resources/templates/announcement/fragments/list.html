@@ -10,19 +10,19 @@
 
         <ul th:unless="${#lists.isEmpty(announcements)}" class="list">
             <li th:each="announcement : ${announcements}">
-                <a th:href="@{/announcement/{id}(id=${announcement.id})}" href="#" class="row-item">
+                <a th:href="@{/announcement/{id}(id=${announcement.id})}" href="#" class="row-item items-baseline gap-5 py-5 sm:gap-8">
+                    <span class="w-[4.75rem] shrink-0 pt-1 text-xs tabular-nums text-muted sm:w-24"
+                          th:text="${#temporals.format(announcement.createdAt, 'yyyy. MM. dd')}">2025. 01. 10</span>
                     <span class="min-w-0 flex-1">
-                        <span class="flex min-w-0 items-center gap-2">
-                            <span th:if="${announcement.isImportant}" class="badge badge-warning">중요</span>
-                            <span class="truncate text-sm font-medium text-gray-900" th:text="${announcement.title}">제목</span>
+                        <span class="flex min-w-0 items-baseline gap-2">
+                            <span th:if="${announcement.isImportant}" class="badge badge-warning shrink-0">중요</span>
+                            <span class="truncate text-lg text-ink sm:text-xl" th:text="${announcement.title}">제목</span>
                         </span>
-                        <span class="mt-0.5 block truncate text-xs text-gray-500" th:text="${#strings.abbreviate(announcement.content, 100)}">내용 미리보기</span>
+                        <span class="mt-1 block truncate text-[13px] text-muted" th:text="${#strings.abbreviate(announcement.content, 100)}">내용 미리보기</span>
+                        <span class="mt-2 block text-xs text-subtle"
+                              th:text="|${announcement.writerName} · 조회 ${announcement.viewCount}|">작성자 · 조회 0</span>
                     </span>
-                    <span class="shrink-0 text-right text-xs text-gray-500">
-                        <span class="block text-gray-700" th:text="${announcement.writerName}">작성자</span>
-                        <span class="block tabular-nums" th:text="${#temporals.format(announcement.createdAt, 'yyyy-MM-dd')}">2025-01-10</span>
-                        <span class="block tabular-nums" th:text="|조회 ${announcement.viewCount}|">조회 0</span>
-                    </span>
+                    <span class="hidden text-lg text-muted sm:block" aria-hidden="true">&rarr;</span>
                 </a>
             </li>
         </ul>

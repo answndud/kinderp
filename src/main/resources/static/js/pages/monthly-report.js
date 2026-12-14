@@ -30,7 +30,24 @@
             <td class="num">${count(kid.earlyLeaveDays)}</td>
             <td class="num">${count(kid.sickLeaveDays)}</td>
             <td class="num">${count(kid.totalDays)}</td>
-            <td class="num font-medium text-gray-900">${rate}</td>
+            <td class="num font-semibold text-ink">${rate}</td>
+        </tr>`;
+    };
+
+    const renderTotal = (kids) => {
+        const sum = (key) => kids.reduce((acc, kid) => acc + Number(kid[key] || 0), 0);
+        const total = sum('totalDays');
+        const attended = sum('presentDays') + sum('lateDays');
+        const rate = total > 0 ? `${Math.round((attended / total) * 100)}%` : '-';
+        return `<tr class="border-t border-rule">
+            <th scope="row" class="px-6 py-4 text-left text-2xs font-semibold uppercase tracking-wider text-ink">합계</th>
+            <td class="num font-semibold">${sum('presentDays')}</td>
+            <td class="num font-semibold">${sum('absentDays')}</td>
+            <td class="num font-semibold">${sum('lateDays')}</td>
+            <td class="num font-semibold">${sum('earlyLeaveDays')}</td>
+            <td class="num font-semibold">${sum('sickLeaveDays')}</td>
+            <td class="num font-semibold">${total}</td>
+            <td class="num font-semibold">${rate}</td>
         </tr>`;
     };
 
@@ -56,7 +73,7 @@
                 setMessage('선택한 조건에 표시할 원생 출결 기록이 없습니다.');
                 return;
             }
-            body.innerHTML = report.kids.map(renderRow).join('');
+            body.innerHTML = report.kids.map(renderRow).join('') + renderTotal(report.kids);
         } catch (error) {
             setMessage(error.message || '월간 리포트를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요.', true);
         } finally {

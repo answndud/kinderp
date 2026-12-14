@@ -8,16 +8,16 @@
 <main id="kid-detail-page" class="app-main"
       th:with="isPrincipal=${currentMember?.role?.name() == 'PRINCIPAL'}"
       th:attr="data-kid-id=${kid.id}">
-    <nav class="mb-3 text-xs text-gray-500" aria-label="위치">
-        <a th:href="@{/kids}" href="/kids" class="hover:text-gray-900">원생 관리</a>
+    <nav class="eyebrow mb-6" aria-label="위치">
+        <a th:href="@{/kids}" href="/kids" class="hover:underline hover:underline-offset-4">원생 관리</a>
         <span aria-hidden="true">/</span>
-        <span class="text-gray-700" th:text="${kid.name}">원생</span>
+        <span class="text-ink" th:text="${kid.name}">원생</span>
     </nav>
 
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">원생 프로필</p>
-            <h1 class="page-title" th:text="${kid.name}">원생 상세</h1>
+            <p class="page-eyebrow">원생 프로필 · <span class="tracking-caps">PROFILE</span></p>
+            <h1 class="page-title text-[40px] sm:text-[56px]" th:text="${kid.name}">원생 상세</h1>
             <p class="page-description">
                 <span th:text="${kid.classroomName ?: '반 미배정'}">반</span>
                 · <span th:text="${kid.age} + '세'">나이</span>
@@ -30,53 +30,47 @@
         </div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
-        <section class="card lg:col-span-2" aria-labelledby="kid-info-title">
-            <div class="card-header">
-                <h2 id="kid-info-title" class="card-title">기본 정보</h2>
-            </div>
-            <div class="card-body py-2">
-                <dl class="dl">
-                    <div>
-                        <dt>이름</dt>
-                        <dd th:text="${kid.name}">-</dd>
-                    </div>
-                    <div>
-                        <dt>나이</dt>
-                        <dd th:text="${kid.age} + '세'">-</dd>
-                    </div>
-                    <div>
-                        <dt>생년월일</dt>
-                        <dd class="tabular-nums" th:text="${kid.birthDate}">-</dd>
-                    </div>
-                    <div>
-                        <dt>성별</dt>
-                        <dd th:text="${kid.gender?.description ?: '-'}">-</dd>
-                    </div>
-                    <div>
-                        <dt>입소일</dt>
-                        <dd class="tabular-nums" th:text="${kid.admissionDate}">-</dd>
-                    </div>
-                    <div>
-                        <dt>배정 반</dt>
-                        <dd th:text="${kid.classroomName ?: '미배정'}">-</dd>
-                    </div>
-                </dl>
-            </div>
+    <div class="grid gap-12 lg:grid-cols-3">
+        <section class="lg:col-span-2" aria-labelledby="kid-info-title">
+            <h2 id="kid-info-title" class="card-title mb-3 border-b border-rule pb-3">기본 정보</h2>
+            <dl class="dl">
+                <div>
+                    <dt>이름</dt>
+                    <dd th:text="${kid.name}">-</dd>
+                </div>
+                <div>
+                    <dt>나이</dt>
+                    <dd th:text="${kid.age} + '세'">-</dd>
+                </div>
+                <div>
+                    <dt>생년월일</dt>
+                    <dd class="tabular-nums" th:text="${kid.birthDate}">-</dd>
+                </div>
+                <div>
+                    <dt>성별</dt>
+                    <dd th:text="${kid.gender?.description ?: '-'}">-</dd>
+                </div>
+                <div>
+                    <dt>입소일</dt>
+                    <dd class="tabular-nums" th:text="${kid.admissionDate}">-</dd>
+                </div>
+                <div>
+                    <dt>배정 반</dt>
+                    <dd th:text="${kid.classroomName ?: '미배정'}">-</dd>
+                </div>
+            </dl>
         </section>
 
-        <section class="card" aria-labelledby="kid-parents-title">
-            <div class="card-header">
-                <h2 id="kid-parents-title" class="card-title">학부모</h2>
-            </div>
+        <section aria-labelledby="kid-parents-title">
+            <h2 id="kid-parents-title" class="card-title mb-3 border-b border-rule pb-3">학부모</h2>
             <div id="kid-parents">
                 <div th:if="${kid.parents == null or #lists.isEmpty(kid.parents)}" class="empty-state">
                     <p class="empty-state-title">연결된 학부모가 없습니다</p>
                     <p class="empty-state-description" th:if="${isPrincipal}">학부모 관리에서 보호자를 연결하세요.</p>
                 </div>
                 <div th:if="${kid.parents != null and !#lists.isEmpty(kid.parents)}" class="list">
-                    <div th:each="parent : ${kid.parents}" class="row-item">
-                        <p class="text-sm font-medium text-gray-900" th:text="${parent.parentName}">-</p>
+                    <div th:each="parent : ${kid.parents}" class="flex items-baseline justify-between gap-4 py-3">
+                        <p class="text-lg text-ink" th:text="${parent.parentName}">-</p>
                         <span class="badge badge-neutral" th:text="${parent.relationship}">관계</span>
                     </div>
                 </div>
@@ -92,17 +86,17 @@
                     <p class="card-description" th:text="${kid.name} + ' 원생'">원생</p>
                 </div>
                 <button type="button" class="icon-button -mr-2" data-modal-close aria-label="닫기">
-                    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    <span class="text-xl leading-none" aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body">
                 <div>
-                    <h3 class="label mb-1">연결된 학부모</h3>
-                    <div id="parent-list" class="list -mx-5"></div>
+                    <h3 class="eyebrow mb-2">연결된 학부모</h3>
+                    <div id="parent-list" class="list border-y border-rule"></div>
                 </div>
                 <div class="divider"></div>
                 <div class="space-y-3">
-                    <h3 class="label">학부모 추가</h3>
+                    <h3 class="eyebrow">학부모 추가</h3>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div class="field">
                             <label for="parent-select" class="label">학부모</label>

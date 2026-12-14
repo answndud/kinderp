@@ -41,8 +41,8 @@
             return;
         }
         container.innerHTML = `<div class="list">${parents.map((parent) => `
-            <div class="row-item">
-                <p class="text-sm font-medium text-gray-900">${Html.escape(parent.parentName)}</p>
+            <div class="flex items-baseline justify-between gap-4 py-3">
+                <p class="text-lg text-ink">${Html.escape(parent.parentName)}</p>
                 <span class="badge badge-neutral">${Html.escape(parent.relationship)}</span>
             </div>`).join('')}</div>`;
     }
@@ -50,14 +50,14 @@
     function renderModalParents(parents) {
         const list = document.getElementById('parent-list');
         if (!parents.length) {
-            list.innerHTML = '<p class="px-5 py-3 text-sm text-gray-500">연결된 학부모가 없습니다.</p>';
+            list.innerHTML = '<p class="py-3 text-sm text-muted">연결된 학부모가 없습니다.</p>';
             return;
         }
         list.innerHTML = parents.map((parent) => `
-            <div class="row-item py-2.5">
+            <div class="row-item border-t-0 px-0 py-3">
                 <div class="min-w-0">
-                    <p class="text-sm font-medium text-gray-900">${Html.escape(parent.parentName)}</p>
-                    <p class="text-xs text-gray-500">${Html.escape(parent.relationship)}</p>
+                    <p class="text-lg text-ink">${Html.escape(parent.parentName)}</p>
+                    <p class="text-xs text-muted">${Html.escape(parent.relationship)}</p>
                 </div>
                 <button type="button" data-action="removeParent" data-kid-id="${kidId}" data-id="${parent.parentId}" data-name="${Html.escape(parent.parentName)}" class="btn btn-danger-ghost btn-sm">연결 해제</button>
             </div>`).join('');

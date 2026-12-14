@@ -12,10 +12,10 @@
     }
 
     function kindergartenRow(kindergarten) {
-        return `<div class="row-item">
+        return `<div class="row-item !px-0">
             <span class="min-w-0">
-                <span class="block text-sm font-medium text-gray-900">${escape(kindergarten.name)}</span>
-                <span class="block text-xs text-gray-500">${escape(kindergarten.address || '주소 미등록')}</span>
+                <span class="block text-[15px] font-semibold text-ink">${escape(kindergarten.name)}</span>
+                <span class="mt-0.5 block text-xs text-muted">${escape(kindergarten.address || '주소 미등록')}</span>
             </span>
             <button type="button" class="btn btn-secondary btn-sm"
                     data-action="selectKindergarten" data-id="${Number(kindergarten.id)}">지원하기</button>

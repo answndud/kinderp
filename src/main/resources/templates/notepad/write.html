@@ -7,18 +7,16 @@
 <body>
 <main id="notepad-write-page" class="app-main-narrow"
       th:attr="data-kindergarten-id=${currentMember?.kindergartenId}">
-    <nav class="mb-4" aria-label="이동 경로">
-        <a th:href="@{/notepad}" href="/notepad" class="btn btn-ghost btn-sm -ml-2.5">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/>
-            </svg>
+    <nav class="mb-8" aria-label="이동 경로">
+        <a th:href="@{/notepad}" href="/notepad" class="btn btn-ghost btn-sm -ml-3">
+            <span aria-hidden="true">&larr;</span>
             알림장 목록
         </a>
     </nav>
 
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">소통</p>
+            <p class="page-eyebrow">소통 · <span class="tracking-caps">NOTEPAD</span></p>
             <h1 class="page-title">알림장 작성</h1>
             <p class="page-description">발송 대상을 고른 뒤 오늘의 내용을 적어 주세요.</p>
         </div>

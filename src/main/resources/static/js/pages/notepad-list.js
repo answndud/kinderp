@@ -12,7 +12,7 @@
         if (!statusElement) return;
         statusElement.textContent = message;
         statusElement.classList.toggle('text-red-600', isError);
-        statusElement.classList.toggle('text-gray-500', !isError);
+        statusElement.classList.toggle('text-muted', !isError);
     };
 
     const setOptions = (select, placeholderLabel, items) => {

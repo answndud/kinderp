@@ -18,20 +18,19 @@
 
         <ul th:if="${notepads != null and !#lists.isEmpty(notepads.content)}" class="list">
             <li th:each="notepad : ${notepads.content}">
-                <a th:href="@{/notepad/{id}(id=${notepad.id})}" href="#" class="row-item">
+                <a th:href="@{/notepad/{id}(id=${notepad.id})}" href="#" class="row-item items-baseline gap-5 py-5 sm:gap-8">
+                    <span class="w-[4.75rem] shrink-0 pt-1 text-xs tabular-nums text-muted sm:w-24"
+                          th:text="${#temporals.format(notepad.createdAt, 'yyyy. MM. dd')}">2025. 01. 10</span>
                     <span class="min-w-0 flex-1">
-                        <span class="block truncate text-sm font-medium text-gray-900" th:text="${notepad.title}">제목</span>
-                        <span class="mt-0.5 block truncate text-xs text-gray-500">
-                            <span class="font-medium text-gray-700"
-                                  th:text="${notepad.classroomName != null ? notepad.classroomName : '전체'} + ${notepad.kidName != null ? ' · ' + notepad.kidName : ''}">대상</span>
-                            <span aria-hidden="true">—</span>
-                            <span th:text="${#strings.abbreviate(notepad.content, 120)}">내용</span>
+                        <span class="block truncate text-lg text-ink sm:text-xl" th:text="${notepad.title}">제목</span>
+                        <span class="mt-1 block truncate text-[13px] text-muted" th:text="${#strings.abbreviate(notepad.content, 120)}">내용</span>
+                        <span class="mt-2 block text-xs text-subtle">
+                            <span th:text="${notepad.classroomName != null ? notepad.classroomName : '전체'} + ${notepad.kidName != null ? ' · ' + notepad.kidName : ''}">대상</span>
+                            <span aria-hidden="true">·</span>
+                            <span th:text="${notepad.writerName}">작성자</span>
                         </span>
                     </span>
-                    <span class="shrink-0 text-right text-xs text-gray-500">
-                        <span class="block text-gray-700" th:text="${notepad.writerName}">작성자</span>
-                        <span class="block tabular-nums" th:text="${#temporals.format(notepad.createdAt, 'yyyy-MM-dd')}">날짜</span>
-                    </span>
+                    <span class="hidden text-lg text-muted sm:block" aria-hidden="true">&rarr;</span>
                 </a>
             </li>
         </ul>

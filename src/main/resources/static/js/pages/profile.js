@@ -24,7 +24,7 @@
                         <input id="swal-name" autocomplete="name" class="input" value="${escape(page.dataset.memberName || '')}">
                     </div>
                     <div class="field">
-                        <label for="swal-phone" class="label">전화번호 <span class="font-normal text-gray-500">(선택)</span></label>
+                        <label for="swal-phone" class="label">전화번호 <span class="font-normal normal-case text-muted">(선택)</span></label>
                         <input id="swal-phone" type="tel" autocomplete="tel" class="input" value="${escape(page.dataset.memberPhone || '')}" placeholder="01012345678">
                     </div>
                 </div>

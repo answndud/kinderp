@@ -8,14 +8,14 @@
 <main class="app-main" id="dashboardPage" th:attr="data-kindergarten-id=${currentMember?.kindergartenId}">
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">원장 운영 콘솔</p>
+            <p class="page-eyebrow">운영 · <span class="tracking-caps">OPERATIONS</span></p>
             <h1 class="page-title">오늘의 운영</h1>
             <p class="page-description">처리할 일이 있는 항목부터 확인하세요.</p>
         </div>
-        <p id="dashboardStatus" class="text-xs text-gray-500" role="status" aria-live="polite">지표를 불러오는 중입니다.</p>
+        <p id="dashboardStatus" class="eyebrow sm:text-right" role="status" aria-live="polite">지표를 불러오는 중입니다.</p>
     </div>
 
-    <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="원 현황">
+    <section class="stat-band mb-12" aria-label="원 현황">
         <div class="stat">
             <p class="stat-label">재원 원생</p>
             <p class="stat-value" id="totalKids">-</p>
@@ -38,7 +38,7 @@
         </div>
     </section>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid gap-10 lg:grid-cols-3">
         <section class="card lg:col-span-2" aria-labelledby="next-actions-title">
             <div class="card-header">
                 <div>
@@ -47,54 +47,54 @@
                 </div>
             </div>
             <div class="list">
-                <a th:href="@{/attendance}" href="/attendance" class="row-item">
-                    <span class="min-w-0">
-                        <span class="block text-sm font-medium text-gray-900">출결 기록 확인</span>
-                        <span class="block text-xs text-gray-500">오늘 등·하원 상태를 반별로 마감합니다.</span>
+                <a th:href="@{/attendance}" href="/attendance" class="row-item"><span class="hidden w-8 shrink-0 text-xl tabular-nums text-subtle sm:block" aria-hidden="true">01</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-[15px] font-semibold text-ink">출결 기록 확인</span>
+                        <span class="mt-0.5 block text-xs text-muted">오늘 등·하원 상태를 반별로 마감합니다.</span>
                     </span>
                     <span class="flex items-center gap-3">
                         <span class="badge badge-neutral" id="queueAttendance">-</span>
-                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                        <span class="text-lg text-muted" aria-hidden="true">&rarr;</span>
                     </span>
                 </a>
-                <a th:href="@{/attendance-requests}" href="/attendance-requests" class="row-item">
-                    <span class="min-w-0">
-                        <span class="block text-sm font-medium text-gray-900">출결 변경 요청 검토</span>
-                        <span class="block text-xs text-gray-500">보호자가 보낸 정정 요청을 승인하거나 거절합니다.</span>
+                <a th:href="@{/attendance-requests}" href="/attendance-requests" class="row-item"><span class="hidden w-8 shrink-0 text-xl tabular-nums text-subtle sm:block" aria-hidden="true">02</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-[15px] font-semibold text-ink">출결 변경 요청 검토</span>
+                        <span class="mt-0.5 block text-xs text-muted">보호자가 보낸 정정 요청을 승인하거나 거절합니다.</span>
                     </span>
                     <span class="flex items-center gap-3">
                         <span class="badge badge-neutral" id="queueAttendanceRequests">-</span>
-                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                        <span class="text-lg text-muted" aria-hidden="true">&rarr;</span>
                     </span>
                 </a>
-                <a th:href="@{/applications/pending}" href="/applications/pending" class="row-item">
-                    <span class="min-w-0">
-                        <span class="block text-sm font-medium text-gray-900">입학 신청 검토</span>
-                        <span class="block text-xs text-gray-500">대기열 등록, 입학 제안, 승인 여부를 결정합니다.</span>
+                <a th:href="@{/applications/pending}" href="/applications/pending" class="row-item"><span class="hidden w-8 shrink-0 text-xl tabular-nums text-subtle sm:block" aria-hidden="true">03</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-[15px] font-semibold text-ink">입학 신청 검토</span>
+                        <span class="mt-0.5 block text-xs text-muted">대기열 등록, 입학 제안, 승인 여부를 결정합니다.</span>
                     </span>
                     <span class="flex items-center gap-3">
                         <span class="badge badge-neutral" id="queueKidApplications">-</span>
-                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                        <span class="text-lg text-muted" aria-hidden="true">&rarr;</span>
                     </span>
                 </a>
-                <a th:href="@{/applications/pending}" href="/applications/pending" class="row-item">
-                    <span class="min-w-0">
-                        <span class="block text-sm font-medium text-gray-900">교사 지원 검토</span>
-                        <span class="block text-xs text-gray-500">유치원에 합류하려는 교사의 지원을 처리합니다.</span>
+                <a th:href="@{/applications/pending}" href="/applications/pending" class="row-item"><span class="hidden w-8 shrink-0 text-xl tabular-nums text-subtle sm:block" aria-hidden="true">04</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-[15px] font-semibold text-ink">교사 지원 검토</span>
+                        <span class="mt-0.5 block text-xs text-muted">유치원에 합류하려는 교사의 지원을 처리합니다.</span>
                     </span>
                     <span class="flex items-center gap-3">
                         <span class="badge badge-neutral" id="queueTeacherApplications">-</span>
-                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                        <span class="text-lg text-muted" aria-hidden="true">&rarr;</span>
                     </span>
                 </a>
-                <a th:href="@{/notification-outbox}" href="/notification-outbox" class="row-item">
-                    <span class="min-w-0">
-                        <span class="block text-sm font-medium text-gray-900">알림 전달 실패 확인</span>
-                        <span class="block text-xs text-gray-500">재시도 후에도 전달되지 않은 알림을 원인 확인 후 다시 보냅니다.</span>
+                <a th:href="@{/notification-outbox}" href="/notification-outbox" class="row-item"><span class="hidden w-8 shrink-0 text-xl tabular-nums text-subtle sm:block" aria-hidden="true">05</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-[15px] font-semibold text-ink">알림 전달 실패 확인</span>
+                        <span class="mt-0.5 block text-xs text-muted">재시도 후에도 전달되지 않은 알림을 원인 확인 후 다시 보냅니다.</span>
                     </span>
                     <span class="flex items-center gap-3">
                         <span class="badge badge-neutral" id="queueDeadLetters">-</span>
-                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                        <span class="text-lg text-muted" aria-hidden="true">&rarr;</span>
                     </span>
                 </a>
             </div>
@@ -107,25 +107,25 @@
                     <p class="card-description">캐시된 통계 · 최대 60초 지연</p>
                 </div>
             </div>
-            <div class="card-body space-y-5">
+            <div class="card-body space-y-7">
                 <div>
-                    <div class="mb-1.5 flex items-baseline justify-between">
-                        <span class="text-sm text-gray-600">최근 7일 출석률</span>
-                        <span class="text-sm font-semibold tabular-nums text-gray-900"><span id="attendanceRate7Days">-</span>%</span>
+                    <div class="mb-2.5 flex items-baseline justify-between">
+                        <span class="text-sm text-muted">최근 7일 출석률</span>
+                        <span class="text-2xl tabular-nums text-ink"><span id="attendanceRate7Days">-</span>%</span>
                     </div>
                     <div class="meter" role="meter" aria-label="최근 7일 출석률" aria-valuemin="0" aria-valuemax="100" id="meter7Days"><span></span></div>
                 </div>
                 <div>
-                    <div class="mb-1.5 flex items-baseline justify-between">
-                        <span class="text-sm text-gray-600">최근 30일 출석률</span>
-                        <span class="text-sm font-semibold tabular-nums text-gray-900"><span id="attendanceRate30Days">-</span>%</span>
+                    <div class="mb-2.5 flex items-baseline justify-between">
+                        <span class="text-sm text-muted">최근 30일 출석률</span>
+                        <span class="text-2xl tabular-nums text-ink"><span id="attendanceRate30Days">-</span>%</span>
                     </div>
                     <div class="meter" role="meter" aria-label="최근 30일 출석률" aria-valuemin="0" aria-valuemax="100" id="meter30Days"><span></span></div>
                 </div>
                 <div>
-                    <div class="mb-1.5 flex items-baseline justify-between">
-                        <span class="text-sm text-gray-600">공지 열람률</span>
-                        <span class="text-sm font-semibold tabular-nums text-gray-900"><span id="announcementReadRate">-</span>%</span>
+                    <div class="mb-2.5 flex items-baseline justify-between">
+                        <span class="text-sm text-muted">공지 열람률</span>
+                        <span class="text-2xl tabular-nums text-ink"><span id="announcementReadRate">-</span>%</span>
                     </div>
                     <div class="meter" role="meter" aria-label="공지 열람률" aria-valuemin="0" aria-valuemax="100" id="meterAnnouncement"><span></span></div>
                     <p class="hint mt-1.5">구성원 × 공지 <span id="totalAnnouncements">-</span>건 중 열람한 비율</p>

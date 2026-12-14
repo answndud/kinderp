@@ -10,7 +10,7 @@
       data-timeline-endpoint="/api/v1/notification-outbox">
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">원장 운영</p>
+            <p class="page-eyebrow">원장 운영 · <span class="tracking-caps">OUTBOX</span></p>
             <h1 class="page-title">알림 전달 큐(Outbox) 운영</h1>
             <p class="page-description">외부 채널 전송에 실패한 건을 확인하고 필요한 건만 다시 보냅니다.</p>
         </div>
@@ -20,21 +20,21 @@
         </div>
     </div>
 
-    <section id="statusSummary" class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="상태별 건수">
-        <div class="stat">
+    <section id="statusSummary" class="stat-band mb-12" aria-label="상태별 건수">
+        <div class="stat col-span-2 lg:col-span-4">
             <p class="stat-label">상태 요약</p>
             <p class="stat-meta">불러오는 중...</p>
         </div>
     </section>
 
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+    <div class="grid gap-10 2xl:grid-cols-[minmax(0,1fr)_16rem]">
         <section class="card min-w-0" aria-labelledby="outbox-timeline-title">
             <div class="card-header">
                 <div>
                     <h2 id="outbox-timeline-title" class="card-title">전달 타임라인</h2>
                     <p class="card-description">전체 전송 이력을 최신순으로 보고, 전달 실패 건만 재시도합니다.</p>
                 </div>
-                <p id="lastRefreshedAt" class="text-xs text-gray-500" role="status" aria-live="polite">아직 갱신 전</p>
+                <p id="lastRefreshedAt" class="eyebrow" role="status" aria-live="polite">아직 갱신 전</p>
             </div>
 
             <div class="toolbar">
@@ -72,34 +72,34 @@
                 </div>
             </div>
 
-            <div id="errorBanner" class="alert alert-danger mx-5 mt-4 hidden" role="alert"></div>
+            <div id="errorBanner" class="alert alert-danger mx-6 mt-4 hidden" role="alert"></div>
 
             <div class="table-wrap">
                 <table class="table">
                     <caption class="sr-only">알림 전달 이력</caption>
                     <thead>
                     <tr>
-                        <th scope="col">ID</th>
+                        <th scope="col" class="num">ID</th>
                         <th scope="col">채널</th>
                         <th scope="col">수신자</th>
                         <th scope="col">제목</th>
                         <th scope="col">상태</th>
                         <th scope="col" class="num">시도</th>
-                        <th scope="col">처리 시각</th>
+                        <th scope="col" class="text-right">처리 시각</th>
                         <th scope="col">오류</th>
                         <th scope="col"><span class="sr-only">액션</span></th>
                     </tr>
                     </thead>
                     <tbody id="deadLetterTableBody" aria-live="polite">
                     <tr>
-                        <td colspan="9" class="py-12 text-center text-sm text-gray-500">전달 이력을 불러오는 중...</td>
+                        <td colspan="9" class="py-12 text-center text-sm text-muted">전달 이력을 불러오는 중...</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
 
             <div class="card-footer">
-                <p id="paginationSummary" class="text-xs text-gray-500">-</p>
+                <p id="paginationSummary" class="text-xs tabular-nums text-muted">-</p>
                 <div class="flex items-center gap-2">
                     <button type="button" id="prevPageButton" class="btn btn-secondary btn-sm">이전</button>
                     <button type="button" id="nextPageButton" class="btn btn-secondary btn-sm">다음</button>
@@ -107,30 +107,26 @@
             </div>
         </section>
 
-        <div class="space-y-6">
-            <section class="card" aria-labelledby="dead-letter-channel-title">
-                <div class="card-header">
-                    <div>
-                        <h2 id="dead-letter-channel-title" class="card-title">Dead-letter 채널</h2>
-                        <p class="card-description">전달 실패가 몰린 채널부터 확인합니다.</p>
-                    </div>
-                </div>
-                <div id="channelSummary" class="list">
-                    <p class="px-5 py-4 text-sm text-gray-500">불러오는 중...</p>
+        <aside class="space-y-10 2xl:border-l 2xl:border-rule 2xl:pl-8" aria-label="운영 참고">
+            <section aria-labelledby="dead-letter-channel-title">
+                <p class="eyebrow">채널별 현황</p>
+                <h2 id="dead-letter-channel-title" class="mt-2 text-xl font-semibold text-ink">Dead-letter 채널</h2>
+                <p class="mt-1 text-xs text-muted">전달 실패가 몰린 채널부터 확인합니다.</p>
+                <div id="channelSummary" class="mt-3 divide-y divide-rule border-y border-rule">
+                    <p class="py-3 text-sm text-muted">불러오는 중...</p>
                 </div>
             </section>
 
-            <section class="card" aria-labelledby="outbox-guide-title">
-                <div class="card-header">
-                    <h2 id="outbox-guide-title" class="card-title">운영 기준</h2>
-                </div>
-                <ul class="card-body list-disc space-y-2 pl-9 text-sm text-gray-600">
-                    <li>재시도는 전달 실패 상태에서만 할 수 있습니다.</li>
-                    <li>재시도하면 대기 상태로 돌아가고 전송 작업이 다시 처리합니다.</li>
-                    <li>반복해서 실패하면 웹훅 주소, 이메일 설정, 네트워크 타임아웃을 먼저 점검합니다.</li>
-                </ul>
+            <section aria-labelledby="outbox-guide-title">
+                <p class="eyebrow">가이드</p>
+                <h2 id="outbox-guide-title" class="mt-2 text-xl font-semibold text-ink">운영 기준</h2>
+                <ol class="mt-3 divide-y divide-rule border-y border-rule text-sm text-muted">
+                    <li class="py-3">재시도는 전달 실패 상태에서만 할 수 있습니다.</li>
+                    <li class="py-3">재시도하면 대기 상태로 돌아가고 전송 작업이 다시 처리합니다.</li>
+                    <li class="py-3">반복해서 실패하면 웹훅 주소, 이메일 설정, 네트워크 타임아웃을 먼저 점검합니다.</li>
+                </ol>
             </section>
-        </div>
+        </aside>
     </div>
 </main>
 

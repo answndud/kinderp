@@ -22,16 +22,16 @@
             <tbody>
             <tr th:each="event : ${events}">
                 <td class="whitespace-nowrap tabular-nums">
-                    <span class="cell-primary block" th:text="${#temporals.format(event.startDateTime, 'yyyy-MM-dd')}">2025-03-10</span>
+                    <span class="block text-lg text-ink" th:text="${#temporals.format(event.startDateTime, 'yyyy-MM-dd')}">2025-03-10</span>
                     <span class="cell-secondary block"
                           th:text="${event.isAllDay ? '종일' : #temporals.format(event.startDateTime, 'HH:mm') + ' – ' + #temporals.format(event.endDateTime, 'MM-dd HH:mm')}">09:00 – 03-10 10:00</span>
                 </td>
                 <td class="min-w-[12rem]">
-                    <span class="cell-primary block" th:text="${event.title}">일정 제목</span>
+                    <span class="block text-lg text-ink" th:text="${event.title}">일정 제목</span>
                     <span class="cell-secondary block line-clamp-2" th:if="${event.description != null and !#strings.isEmpty(event.description)}" th:text="${event.description}">일정 설명</span>
                 </td>
                 <td class="whitespace-nowrap">
-                    <span class="badge badge-primary" th:switch="${event.eventType?.name()}">
+                    <span class="badge badge-neutral" th:switch="${event.eventType?.name()}">
                         <th:block th:case="'LESSON'">수업</th:block>
                         <th:block th:case="'EVENT'">행사</th:block>
                         <th:block th:case="'HOLIDAY'">휴일</th:block>
@@ -42,7 +42,7 @@
                     </span>
                 </td>
                 <td class="whitespace-nowrap">
-                    <span class="badge badge-neutral" th:switch="${event.scopeType?.name()}">
+                    <span class="text-sm" th:switch="${event.scopeType?.name()}">
                         <th:block th:case="'KINDERGARTEN'">유치원 전체</th:block>
                         <th:block th:case="'CLASSROOM'">반</th:block>
                         <th:block th:case="'PERSONAL'">개인</th:block>

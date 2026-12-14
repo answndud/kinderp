@@ -6,18 +6,16 @@
 </head>
 <body>
 <main id="announcement-edit-page" data-content-editor class="app-main-narrow">
-    <nav class="mb-4" aria-label="이동 경로">
-        <a th:href="@{/announcement/{id}(id=${announcement.id})}" href="#" class="btn btn-ghost btn-sm -ml-2.5">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/>
-            </svg>
+    <nav class="mb-8" aria-label="이동 경로">
+        <a th:href="@{/announcement/{id}(id=${announcement.id})}" href="#" class="btn btn-ghost btn-sm -ml-3">
+            <span aria-hidden="true">&larr;</span>
             공지사항 상세
         </a>
     </nav>
 
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">공지사항</p>
+            <p class="page-eyebrow">소통 · <span class="tracking-caps">NOTICES</span></p>
             <h1 class="page-title">공지사항 수정</h1>
         </div>
     </div>
@@ -28,7 +26,7 @@
         <input type="hidden" name="kindergartenId" th:value="${announcement.kindergartenId}" th:if="${announcement.kindergartenId != null}" />
 
         <div class="card-body space-y-5">
-            <dl class="dl rounded-md border border-gray-200 px-4">
+            <dl class="dl border-y border-rule">
                 <div>
                     <dt>작성자</dt>
                     <dd th:text="${announcement.writerName}">-</dd>
@@ -59,7 +57,7 @@
                 <input type="hidden" name="isImportant" value="false" />
                 <input type="checkbox" name="isImportant" id="isImportant" value="true" class="checkbox"
                        th:checked="${announcement.isImportant}">
-                <label for="isImportant" class="text-sm text-gray-700">중요 공지로 표시</label>
+                <label for="isImportant" class="text-sm text-ink">중요 공지로 표시</label>
             </div>
         </div>
 

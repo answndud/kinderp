@@ -9,7 +9,7 @@
       th:with="isParent=${currentMember?.role?.name() == 'PARENT'}">
     <div class="page-header" th:unless="${isParent}">
         <div>
-            <p class="page-eyebrow">출결 관리</p>
+            <p class="page-eyebrow">출결 · <span class="tracking-caps">ATTENDANCE</span></p>
             <h1 class="page-title">오늘 출결</h1>
             <p class="page-description">반별 등·하원 상태를 확인하고 필요한 기록만 수정하세요.</p>
         </div>
@@ -21,7 +21,7 @@
 
     <div class="page-header" th:if="${isParent}">
         <div>
-            <p class="page-eyebrow">우리 아이</p>
+            <p class="page-eyebrow">우리 아이 · <span class="tracking-caps">MY CHILD</span></p>
             <h1 class="page-title">우리 아이 출결</h1>
             <p class="page-description">한 달 동안의 등·하원 기록입니다. 기록이 다르면 출결 변경 요청을 보내 주세요.</p>
         </div>
@@ -32,29 +32,49 @@
 
     <section th:if="${isParent}" id="parentAttendance" aria-labelledby="parent-attendance-title">
         <h2 id="parent-attendance-title" class="sr-only">자녀별 월간 출결</h2>
-        <div class="mb-4 flex flex-wrap items-end gap-3">
+        <div class="mb-8 flex flex-wrap items-end gap-x-6 gap-y-3">
             <div class="field">
                 <label for="parentMonth" class="label">조회 월</label>
                 <input type="month" id="parentMonth" class="input w-44">
             </div>
-            <p id="parentAttendanceStatus" class="pb-2 text-xs text-gray-500" role="status" aria-live="polite">자녀 출결을 불러오는 중입니다.</p>
+            <p id="parentAttendanceStatus" class="eyebrow pb-2.5" role="status" aria-live="polite">자녀 출결을 불러오는 중입니다.</p>
         </div>
-        <div id="parentAttendanceList" class="space-y-6"></div>
+        <div id="parentAttendanceList" class="space-y-12"></div>
     </section>
 
-    <section class="card" aria-labelledby="attendance-list-title" th:unless="${isParent}">
+    <section th:unless="${isParent}" aria-labelledby="attendance-list-title">
         <h2 id="attendance-list-title" class="sr-only">원생별 출결</h2>
+        <div id="attendanceSummary" class="stat-band mb-10 hidden" aria-label="오늘 출결 요약">
+            <div class="stat">
+                <p class="stat-label">대상 원생</p>
+                <p class="stat-value" id="sumTotal">-</p>
+                <p class="stat-meta">명</p>
+            </div>
+            <div class="stat">
+                <p class="stat-label">출석·지각</p>
+                <p class="stat-value" id="sumAttended">-</p>
+                <p class="stat-meta">명</p>
+            </div>
+            <div class="stat">
+                <p class="stat-label">결석·병결</p>
+                <p class="stat-value" id="sumAbsent">-</p>
+                <p class="stat-meta">명</p>
+            </div>
+            <div class="stat">
+                <p class="stat-label">미기록</p>
+                <p class="stat-value" id="sumNone">-</p>
+                <p class="stat-meta">명</p>
+            </div>
+        </div>
+
+        <div class="card">
         <div class="toolbar">
             <div class="field">
                 <label for="selectedDate" class="label">출결 날짜</label>
                 <div class="flex items-center gap-1">
-                    <button id="prevDay" type="button" class="btn btn-ghost btn-sm w-8 px-0" aria-label="이전 날짜">
-                        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
-                    </button>
+                    <button id="prevDay" type="button" class="btn btn-ghost btn-sm w-8 px-0 text-lg" aria-label="이전 날짜"><span aria-hidden="true">&lsaquo;</span></button>
                     <input type="date" id="selectedDate" class="input w-40">
-                    <button id="nextDay" type="button" class="btn btn-ghost btn-sm w-8 px-0" aria-label="다음 날짜">
-                        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
-                    </button>
+                    <button id="nextDay" type="button" class="btn btn-ghost btn-sm w-8 px-0 text-lg" aria-label="다음 날짜"><span aria-hidden="true">&rsaquo;</span></button>
                 </div>
             </div>
             <div class="field sm:w-56">
@@ -70,7 +90,7 @@
                 </div>
             </div>
         </div>
-        <p id="attendanceStatus" class="border-b border-gray-200 px-5 py-2.5 text-xs text-gray-500" role="status" aria-live="polite" aria-atomic="true">반과 날짜를 불러오는 중입니다.</p>
+        <p id="attendanceStatus" class="eyebrow border-b border-rule px-6 py-3" role="status" aria-live="polite" aria-atomic="true">반과 날짜를 불러오는 중입니다.</p>
 
         <div id="attendance-list">
             <div class="table-wrap hidden md:block">
@@ -99,6 +119,7 @@
             <div id="attendanceMobile" class="list md:hidden">
                 <div class="empty-state"><p class="empty-state-description">출결 목록을 불러오는 중입니다.</p></div>
             </div>
+        </div>
         </div>
     </section>
 </main>

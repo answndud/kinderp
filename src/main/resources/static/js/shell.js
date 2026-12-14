@@ -16,6 +16,16 @@
         }
     ].filter(({ button, panel }) => button && panel);
 
+    /** 상단바 날짜: 서울 기준 오늘. */
+    const dateElement = document.getElementById('topbarDate');
+    if (dateElement && window.AppTime) {
+        const now = new Date();
+        dateElement.textContent = window.AppTime.formatTime(now, {
+            year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short'
+        });
+        dateElement.dateTime = window.AppTime.todayInputValue(now);
+    }
+
     function setSidebar(open) {
         if (!sidebar) return;
         sidebar.dataset.open = String(open);

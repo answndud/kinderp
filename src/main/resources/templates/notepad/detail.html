@@ -6,11 +6,9 @@
 </head>
 <body>
 <main class="app-main-narrow">
-    <nav class="mb-4" aria-label="이동 경로">
-        <a th:href="@{/notepad}" href="/notepad" class="btn btn-ghost btn-sm -ml-2.5">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/>
-            </svg>
+    <nav class="mb-8" aria-label="이동 경로">
+        <a th:href="@{/notepad}" href="/notepad" class="btn btn-ghost btn-sm -ml-3">
+            <span aria-hidden="true">&larr;</span>
             알림장 목록
         </a>
     </nav>
@@ -18,45 +16,54 @@
     <div th:if="${message}" class="alert alert-success mb-4" role="status" th:text="${message}">완료</div>
     <div th:if="${error}" class="alert alert-danger mb-4" role="alert" th:text="${error}">오류</div>
 
-    <article class="card" th:if="${notepad != null}">
-        <header class="border-b border-gray-200 px-5 py-5">
-            <div class="mb-2 flex flex-wrap items-center gap-2">
+    <article th:if="${notepad != null}">
+        <header class="border-b-2 border-rule pb-8">
+            <p class="page-eyebrow mb-4 flex flex-wrap items-center gap-2">
                 <span class="badge badge-neutral" th:text="${notepad.classroomName() != null ? notepad.classroomName() : '전체'}">전체</span>
                 <span class="badge badge-neutral" th:if="${notepad.kidName() != null}" th:text="${notepad.kidName()}">원생</span>
                 <span class="badge" th:classappend="${notepad.isRead()} ? 'badge-success' : 'badge-warning'"
                       th:text="${notepad.isRead()} ? '읽음' : '미확인'">상태</span>
-            </div>
-            <h1 class="page-title break-words" th:text="${notepad.title()}">제목</h1>
-            <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
-                <span th:text="${notepad.writerName()}">작성자</span>
-                <span class="tabular-nums" th:text="${#temporals.format(notepad.createdAt(), 'yyyy-MM-dd HH:mm')}">작성일</span>
-                <span class="tabular-nums" th:text="${'읽음 ' + notepad.readCount()}">읽음</span>
             </p>
+            <h1 class="page-title break-words" th:text="${notepad.title()}">제목</h1>
+            <dl class="mt-8 flex flex-wrap gap-x-10 gap-y-3 text-sm">
+                <div>
+                    <dt class="text-2xs font-semibold text-muted">작성자</dt>
+                    <dd class="mt-1" th:text="${notepad.writerName()}">작성자</dd>
+                </div>
+                <div>
+                    <dt class="text-2xs font-semibold text-muted">작성일</dt>
+                    <dd class="mt-1 tabular-nums" th:text="${#temporals.format(notepad.createdAt(), 'yyyy-MM-dd HH:mm')}">작성일</dd>
+                </div>
+                <div>
+                    <dt class="text-2xs font-semibold text-muted">읽음</dt>
+                    <dd class="mt-1 tabular-nums" th:text="|${notepad.readCount()}명|">0명</dd>
+                </div>
+            </dl>
         </header>
 
-        <div class="card-body space-y-6">
-            <div class="prose-content whitespace-pre-wrap break-words" th:text="${notepad.content()}">내용</div>
+        <div class="space-y-10 py-10">
+            <div class="prose-content max-w-[65ch] whitespace-pre-wrap break-words text-[15px]" th:text="${notepad.content()}">내용</div>
 
             <section th:if="${notepad.photoUrls() != null and !notepad.photoUrls().isEmpty()}" aria-labelledby="notepad-photos-title">
-                <h2 id="notepad-photos-title" class="card-title mb-3">사진</h2>
+                <h2 id="notepad-photos-title" class="card-title mb-3 border-b border-rule pb-2">사진</h2>
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <img th:each="url, stat : ${notepad.photoUrls()}" th:src="${url}" th:alt="|알림장 사진 ${stat.count}|" alt="알림장 사진"
-                         class="h-40 w-full rounded-md border border-gray-200 object-cover"/>
+                         class="h-40 w-full border border-rule object-cover"/>
                 </div>
             </section>
 
             <section th:if="${notepad.readers() != null and !notepad.readers().isEmpty()}" aria-labelledby="notepad-readers-title">
-                <h2 id="notepad-readers-title" class="card-title mb-2">읽은 사람</h2>
+                <h2 id="notepad-readers-title" class="card-title mb-2 border-b border-rule pb-2">읽은 사람</h2>
                 <dl class="dl">
                     <div th:each="r : ${notepad.readers()}">
                         <dt th:text="${r.readerName()}">이름</dt>
-                        <dd class="font-normal tabular-nums text-gray-500" th:text="${#temporals.format(r.readAt(), 'yyyy-MM-dd HH:mm')}">시간</dd>
+                        <dd class="font-normal tabular-nums text-muted" th:text="${#temporals.format(r.readAt(), 'yyyy-MM-dd HH:mm')}">시간</dd>
                     </div>
                 </dl>
             </section>
         </div>
 
-        <footer class="card-footer justify-end" sec:authorize="hasAnyRole('PRINCIPAL', 'TEACHER')">
+        <footer class="flex items-center justify-end gap-2 border-t border-rule pt-5" sec:authorize="hasAnyRole('PRINCIPAL', 'TEACHER')">
             <form th:action="@{/notepad/{id}/delete(id=${notepad.id()})}" method="post" data-ui-confirm="알림장을 삭제할까요? 삭제하면 되돌릴 수 없습니다.">
                 <button type="submit" class="btn btn-danger-ghost btn-sm">삭제</button>
             </form>

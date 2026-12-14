@@ -6,18 +6,16 @@
 </head>
 <body>
 <main class="app-main-narrow">
-    <nav class="mb-4" aria-label="이동 경로">
-        <a th:href="@{/announcements}" href="/announcements" class="btn btn-ghost btn-sm -ml-2.5">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/>
-            </svg>
+    <nav class="mb-8" aria-label="이동 경로">
+        <a th:href="@{/announcements}" href="/announcements" class="btn btn-ghost btn-sm -ml-3">
+            <span aria-hidden="true">&larr;</span>
             공지사항 목록
         </a>
     </nav>
 
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">공지사항</p>
+            <p class="page-eyebrow">소통 · <span class="tracking-caps">NOTICES</span></p>
             <h1 class="page-title">공지사항 작성</h1>
             <p class="page-description">등록하면 선택한 대상에게 알림이 발송됩니다.</p>
         </div>
@@ -43,12 +41,12 @@
             <div class="flex items-center gap-2">
                 <input type="hidden" name="isImportant" value="false" />
                 <input type="checkbox" name="isImportant" id="isImportant" value="true" class="checkbox">
-                <label for="isImportant" class="text-sm text-gray-700">중요 공지로 표시</label>
+                <label for="isImportant" class="text-sm text-ink">중요 공지로 표시</label>
             </div>
 
             <fieldset class="field">
                 <legend class="label">알림 대상</legend>
-                <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-sm text-gray-700">
+                <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-sm text-ink">
                     <label class="inline-flex items-center gap-2">
                         <input type="checkbox" name="targetRoles" value="PRINCIPAL" checked class="checkbox">
                         원장
@@ -66,8 +64,8 @@
             </fieldset>
 
             <div>
-                <button type="button" id="previewBtn" aria-controls="previewArea" aria-expanded="false" class="btn btn-ghost btn-sm -ml-2.5">미리보기</button>
-                <div id="previewArea" class="mt-2 hidden rounded-md border border-gray-200 bg-gray-50 p-4">
+                <button type="button" id="previewBtn" aria-controls="previewArea" aria-expanded="false" class="btn btn-ghost btn-sm -ml-3">미리보기</button>
+                <div id="previewArea" class="mt-2 hidden border border-rule bg-[#F7F7F8] p-4">
                     <p class="label mb-2">미리보기</p>
                     <div id="previewContent" class="prose-content whitespace-pre-wrap break-words"></div>
                 </div>

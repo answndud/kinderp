@@ -75,15 +75,15 @@
                 statusSummary.innerHTML = `
                     <div class="stat col-span-2 lg:col-span-4">
                         <p class="stat-label">상태 요약</p>
-                        <p class="stat-meta text-red-700">불러오지 못했습니다.</p>
+                        <p class="stat-meta text-red-600">불러오지 못했습니다.</p>
                     </div>`;
-                channelSummary.innerHTML = '<p class="px-5 py-4 text-sm text-red-700">불러오지 못했습니다.</p>';
+                channelSummary.innerHTML = '<p class="py-3 text-sm text-red-600">불러오지 못했습니다.</p>';
             }
         }
 
         async function loadTimeline(pageNumber) {
             currentPage = pageNumber;
-            tableBody.innerHTML = messageRow('<p class="text-sm text-gray-500">전달 이력을 불러오는 중...</p>');
+            tableBody.innerHTML = messageRow('<p class="text-sm text-muted">전달 이력을 불러오는 중...</p>');
 
             const params = {
                 page: String(pageNumber),
@@ -119,20 +119,20 @@
                 return `
                     <div class="stat">
                         <p class="stat-label">${escape(window.Labels.text('delivery', status))}</p>
-                        <p class="stat-value${isAlert ? ' text-red-700' : ''}">${count.toLocaleString()}</p>
+                        <p class="stat-value${isAlert ? ' text-red-600' : ''}">${count.toLocaleString()}</p>
                         <p class="stat-meta">${isAlert ? '재시도 검토 필요' : '건'}</p>
                     </div>`;
             }).join('');
 
             const channelCounts = Object.entries(data?.deadLetterCountsByChannel || {});
             channelSummary.innerHTML = channelCounts.length === 0
-                ? '<p class="px-5 py-4 text-sm text-gray-500">전달 실패가 쌓인 채널이 없습니다.</p>'
+                ? '<p class="py-3 text-sm text-muted">전달 실패가 쌓인 채널이 없습니다.</p>'
                 : channelCounts
                     .sort(([, a], [, b]) => Number(b) - Number(a))
                     .map(([channel, count]) => `
-                        <div class="flex items-center justify-between gap-3 px-5 py-3">
+                        <div class="flex items-center justify-between gap-3 py-3">
                             ${window.Labels.badge('channel', channel)}
-                            <span class="text-sm font-semibold tabular-nums text-red-700">${Number(count).toLocaleString()}건</span>
+                            <span class="text-xl tabular-nums text-red-600">${Number(count).toLocaleString()}건</span>
                         </div>`)
                     .join('');
         }
@@ -166,14 +166,14 @@
                 : '';
             return `
                 <tr>
-                    <td class="whitespace-nowrap tabular-nums text-gray-500">#${escape(item.id)}</td>
+                    <td class="num whitespace-nowrap text-muted">#${escape(item.id)}</td>
                     <td class="whitespace-nowrap">${window.Labels.badge('channel', item.channel)}</td>
-                    <td class="whitespace-nowrap">${escape(receiver)}</td>
+                    <td class="max-w-[14rem] overflow-hidden text-ellipsis whitespace-nowrap" title="${escape(receiver)}">${escape(receiver)}</td>
                     <td class="cell-primary min-w-[14rem]">${escape(item.title || '-')}</td>
                     <td class="whitespace-nowrap">${window.Labels.badge('delivery', item.status)}</td>
                     <td class="num whitespace-nowrap">${escape(item.attemptCount)} / ${escape(item.maxAttempts)}</td>
-                    <td class="whitespace-nowrap text-gray-500">${escape(formatDateTime(processedAt))}</td>
-                    <td class="min-w-[14rem] text-xs ${item.lastError ? 'text-red-700' : 'text-gray-400'}">${escape(item.lastError || '-')}</td>
+                    <td class="whitespace-nowrap text-right tabular-nums text-muted" title="${escape(formatDateTime(processedAt))}">${escape(formatCompact(processedAt))}</td>
+                    <td class="min-w-[14rem] text-xs ${item.lastError ? 'text-red-600' : 'text-subtle'}">${escape(item.lastError || '-')}</td>
                     <td class="whitespace-nowrap text-right">${action}</td>
                 </tr>`;
         }
@@ -214,6 +214,17 @@
         function hideError() {
             errorBanner.classList.add('hidden');
             errorBanner.textContent = '';
+        }
+
+        function formatCompact(value) {
+            if (!value) return '-';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return '-';
+            const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+            }).formatToParts(date).map((part) => [part.type, part.value]));
+            return `${parts.month}.${parts.day} ${parts.hour}:${parts.minute}`;
         }
 
         function formatDateTime(value) {

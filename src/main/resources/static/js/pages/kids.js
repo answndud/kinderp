@@ -137,7 +137,7 @@
         return `
             <tr>
                 <td>
-                    <a href="/kids/${kid.id}" class="cell-primary hover:text-primary-700 hover:underline">${Html.escape(kid.name)}</a>
+                    <a href="/kids/${kid.id}" class="cell-primary text-lg font-medium hover:underline hover:underline-offset-4">${Html.escape(kid.name)}</a>
                     <div class="cell-secondary whitespace-nowrap">${Html.escape(meta || '-')}<span class="sm:hidden"> · ${classroom}</span></div>
                 </td>
                 <td class="hidden whitespace-nowrap sm:table-cell">${classroom}</td>
@@ -295,14 +295,14 @@
     function renderParentList(kidId, parents) {
         const list = element('parent-list');
         if (!parents.length) {
-            list.innerHTML = '<p class="px-5 py-3 text-sm text-gray-500">연결된 학부모가 없습니다.</p>';
+            list.innerHTML = '<p class="py-3 text-sm text-muted">연결된 학부모가 없습니다.</p>';
             return;
         }
         list.innerHTML = parents.map((parent) => `
-            <div class="row-item py-2.5">
+            <div class="row-item border-t-0 px-0 py-3">
                 <div class="min-w-0">
-                    <p class="text-sm font-medium text-gray-900">${Html.escape(parent.parentName)}</p>
-                    <p class="text-xs text-gray-500">${Html.escape(parent.relationship)}</p>
+                    <p class="text-lg text-ink">${Html.escape(parent.parentName)}</p>
+                    <p class="text-xs text-muted">${Html.escape(parent.relationship)}</p>
                 </div>
                 <button type="button" data-action="removeParent" data-kid-id="${kidId}" data-id="${parent.parentId}" data-name="${Html.escape(parent.parentName)}" class="btn btn-danger-ghost btn-sm">연결 해제</button>
             </div>`).join('');

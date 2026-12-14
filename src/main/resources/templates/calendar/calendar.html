@@ -9,15 +9,12 @@
       th:attr="data-role=${currentMember?.role?.name()},data-member-id=${currentMember?.id},data-kindergarten-id=${currentMember?.kindergartenId}">
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">소통</p>
+            <p class="page-eyebrow">소통 · <span class="tracking-caps">CALENDAR</span></p>
             <h1 class="page-title">일정</h1>
             <p class="page-description">유치원, 반, 개인 일정을 기간별로 확인하고 등록하세요.</p>
         </div>
         <div class="page-actions">
             <button type="button" id="createEventBtn" class="btn btn-primary" aria-haspopup="dialog" aria-controls="eventModal">
-                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                </svg>
                 새 일정
             </button>
         </div>
@@ -69,11 +66,7 @@
         <form id="eventForm" class="modal" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle" novalidate>
             <div class="modal-header">
                 <h2 id="eventModalTitle" class="modal-title">새 일정 등록</h2>
-                <button type="button" class="icon-button -mr-2" data-event-modal-close aria-label="닫기">
-                    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
-                    </svg>
-                </button>
+                <button type="button" class="btn btn-ghost btn-sm -mr-3" data-event-modal-close aria-label="닫기">닫기</button>
             </div>
             <div class="modal-body">
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -114,7 +107,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <input id="eventAllDay" type="checkbox" class="checkbox">
-                    <label for="eventAllDay" class="text-sm text-gray-700">종일 일정</label>
+                    <label for="eventAllDay" class="text-sm text-ink">종일 일정</label>
                 </div>
                 <div class="field">
                     <label for="eventLocation" class="label">장소</label>

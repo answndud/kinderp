@@ -12,29 +12,40 @@
     <link rel="icon" type="image/svg+xml" th:href="@{/img/logo.svg}" href="/img/logo.svg">
     <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
 </head>
-<body class="bg-white">
-<div class="flex min-h-screen flex-col">
-    <header class="border-b border-gray-200">
-        <div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-            <a th:href="@{/}" href="/" class="flex items-center gap-2.5">
-                <img th:src="@{/img/logo.svg}" src="/img/logo.svg" alt="" class="h-7 w-7">
-                <span class="text-[15px] font-semibold tracking-tight text-gray-900">KinderP</span>
-            </a>
-            <nav class="flex items-center gap-2">
-                <a th:href="@{/login}" href="/login" class="btn btn-ghost">로그인</a>
-                <a th:href="@{/signup}" href="/signup" class="btn btn-primary">회원가입</a>
-            </nav>
+<body class="bg-[#F7F7F8]">
+<div class="auth-split">
+    <aside class="auth-panel" aria-label="KinderP 소개">
+        <a th:href="@{/}" href="/" class="eyebrow !text-zinc-500 hover:underline">유치원 운영 관리</a>
+        <div>
+            <p class="auth-wordmark">KINDERP</p>
+            <p class="auth-quote mt-8">운영은 디테일에서 결정됩니다.</p>
         </div>
-    </header>
+        <p class="eyebrow !text-zinc-500">공개 데모 데이터는 다른 방문자와 공유됩니다.</p>
+    </aside>
 
-    <div class="flex-1" th:insert="${content}"></div>
+    <div class="auth-form-side">
+        <header class="border-b border-rule bg-white">
+            <div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-12">
+                <a th:href="@{/}" href="/" class="auth-header-brand items-center gap-3">
+                    <img th:src="@{/img/logo.svg}" src="/img/logo.svg" alt="" class="h-7 w-7">
+                    <span class="app-wordmark !text-lg">KINDERP</span>
+                </a>
+                <nav class="ml-auto flex items-center gap-2" aria-label="계정">
+                    <a th:href="@{/login}" href="/login" class="btn btn-ghost">로그인</a>
+                    <a th:href="@{/signup}" href="/signup" class="btn btn-primary">회원가입</a>
+                </nav>
+            </div>
+        </header>
 
-    <footer class="border-t border-gray-200">
-        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <p>KinderP · 유치원 운영 관리</p>
-            <p>공개 데모 데이터는 다른 방문자와 공유됩니다.</p>
-        </div>
-    </footer>
+        <div class="flex-1" th:insert="${content}"></div>
+
+        <footer class="border-t border-rule">
+            <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-12">
+                <p class="eyebrow">KinderP · 유치원 운영 관리</p>
+                <p class="text-xs text-muted lg:hidden">공개 데모 데이터는 다른 방문자와 공유됩니다.</p>
+            </div>
+        </footer>
+    </div>
 </div>
 
 <div id="toastRegion" class="toast-region" role="status" aria-live="polite"></div>

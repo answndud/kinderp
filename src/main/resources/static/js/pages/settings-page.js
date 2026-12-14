@@ -83,7 +83,7 @@
     }
 
     function renderSessionMessage(message) {
-        sessionList.innerHTML = `<p class="px-5 py-6 text-sm text-gray-500">${escape(message)}</p>`;
+        sessionList.innerHTML = `<p class="py-6 text-sm text-muted">${escape(message)}</p>`;
         sessionList.setAttribute('aria-busy', 'false');
     }
 
@@ -100,15 +100,15 @@
             ['최근 활동', formatDateTime(session.lastSeenAt)],
             ['토큰 갱신', formatDateTime(session.lastRefreshedAt)],
             ['만료 예정', formatDateTime(session.expiresAt)]
-        ].map(([label, value]) => `<div><dt class="inline text-gray-500">${label}</dt> <dd class="inline text-gray-700">${escape(value)}</dd></div>`).join('');
+        ].map(([label, value]) => `<div><dt class="inline text-muted">${label}</dt> <dd class="inline text-ink">${escape(value)}</dd></div>`).join('');
 
-        return `<div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
+        return `<div class="flex flex-col gap-3 py-5 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0 space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-sm font-medium text-gray-900">${escape(deviceLabel)}</h3>${badge}
+                    <h3 class="text-[15px] font-semibold text-ink">${escape(deviceLabel)}</h3>${badge}
                 </div>
                 <dl class="grid gap-x-5 gap-y-1 text-xs sm:grid-cols-2">${meta}</dl>
-                <p class="break-all text-xs text-gray-400">${escape(session.userAgent || '기기 정보 없음')}</p>
+                <p class="break-all text-xs text-subtle">${escape(session.userAgent || '기기 정보 없음')}</p>
             </div>
             <button type="button" class="js-revoke-session-button btn btn-danger-ghost btn-sm self-start"
                     data-session-id="${escape(session.sessionId)}" data-current="${current}"
@@ -129,7 +129,7 @@
     async function loadSessions() {
         setSessionError('');
         sessionList.setAttribute('aria-busy', 'true');
-        sessionList.innerHTML = '<p class="px-5 py-6 text-sm text-gray-500">활성 세션을 불러오는 중입니다.</p>';
+        sessionList.innerHTML = '<p class="py-6 text-sm text-muted">활성 세션을 불러오는 중입니다.</p>';
         try {
             const sessions = await window.Api.get('/api/v1/auth/sessions');
             renderSessions(Array.isArray(sessions) ? sessions : []);

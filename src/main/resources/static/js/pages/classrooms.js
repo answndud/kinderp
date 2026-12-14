@@ -9,7 +9,7 @@
     let kindergartenId = Number(page.dataset.kindergartenId) || null;
 
     function setListState(title, description = '', tone = 'muted') {
-        const titleClass = tone === 'error' ? 'empty-state-title text-red-700' : 'empty-state-title';
+        const titleClass = tone === 'error' ? 'empty-state-title text-red-600' : 'empty-state-title';
         list.innerHTML = `
             <div class="empty-state">
                 <p class="${titleClass}">${Html.escape(title)}</p>
@@ -37,7 +37,7 @@
     function renderRow(classroom) {
         const age = classroom.ageGroup
             ? Html.escape(classroom.ageGroup)
-            : '<span class="text-gray-400">미지정</span>';
+            : '<span class="text-subtle">미지정</span>';
         const teacher = classroom.teacherName
             ? Html.escape(classroom.teacherName)
             : '<span class="badge badge-warning">담임 미배정</span>';

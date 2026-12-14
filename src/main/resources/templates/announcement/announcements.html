@@ -8,15 +8,12 @@
 <main class="app-main">
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">소통</p>
+            <p class="page-eyebrow">소통 · <span class="tracking-caps">NOTICES</span></p>
             <h1 class="page-title">공지사항</h1>
             <p class="page-description">유치원 소식과 중요 공지를 확인하세요.</p>
         </div>
         <div class="page-actions" th:if="${currentMember != null}">
             <a th:href="@{/announcement/write}" href="/announcement/write" class="btn btn-primary">
-                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                </svg>
                 공지사항 작성
             </a>
         </div>
@@ -27,7 +24,10 @@
 
     <section class="card" aria-labelledby="announcement-list-title">
         <div class="card-header">
-            <h2 id="announcement-list-title" class="card-title">공지 목록</h2>
+            <div>
+                <h2 id="announcement-list-title" class="card-title">공지 목록</h2>
+                <p class="card-description">최신 순으로 정렬됩니다.</p>
+            </div>
             <div class="btn-group" role="group" aria-label="공지 필터">
                 <button type="button" id="allBtn"
                         hx-get="/announcements/list?importantOnly=false"

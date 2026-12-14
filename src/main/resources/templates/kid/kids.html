@@ -9,14 +9,13 @@
       th:attr="data-kindergarten-id=${currentMember?.kindergartenId},data-role=${currentMember?.role?.name()}">
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">원생</p>
+            <p class="page-eyebrow">원생 · <span class="tracking-caps">KIDS</span></p>
             <h1 class="page-title">원생 관리</h1>
             <p class="page-description" th:if="${currentMember?.kindergartenName != null}">원생의 반 배정과 보호자 연결을 확인합니다.</p>
             <p class="page-description" th:if="${currentMember?.kindergartenName == null}">소속 유치원이 없습니다. 먼저 승인·배정을 완료하세요.</p>
         </div>
         <div class="page-actions">
             <a th:href="@{/kids/new}" href="/kids/new" class="btn btn-primary">
-                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 원생 추가
             </a>
         </div>
@@ -64,7 +63,7 @@
 
         <div class="card-footer" id="kid-pagination">
             <button type="button" id="kid-prev" data-action="changePage" data-page="1" class="btn btn-secondary btn-sm">이전</button>
-            <p class="text-xs tabular-nums text-gray-500" id="kid-page-indicator">1 / 1</p>
+            <p class="text-base tabular-nums text-muted" id="kid-page-indicator">1 / 1</p>
             <button type="button" id="kid-next" data-action="changePage" data-page="1" class="btn btn-secondary btn-sm">다음</button>
         </div>
     </section>
@@ -74,11 +73,11 @@
             <div class="modal-header">
                 <h2 id="change-classroom-title" class="modal-title">반 변경</h2>
                 <button type="button" class="icon-button -mr-2" data-modal-close aria-label="닫기">
-                    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    <span class="text-xl leading-none" aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body">
-                <p class="text-sm text-gray-600"><span id="change-classroom-kid" class="font-medium text-gray-900">원생</span> 원생의 반을 변경합니다.</p>
+                <p class="text-sm text-muted"><span id="change-classroom-kid" class="text-lg text-ink">원생</span> 원생의 반을 변경합니다.</p>
                 <div class="field">
                     <label for="change-classroom-select" class="label">배정할 반</label>
                     <select id="change-classroom-select" class="select" required></select>
@@ -99,17 +98,17 @@
                     <p class="card-description" id="parent-manage-kid">원생</p>
                 </div>
                 <button type="button" class="icon-button -mr-2" data-modal-close aria-label="닫기">
-                    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    <span class="text-xl leading-none" aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body">
                 <div>
-                    <h3 class="label mb-1">연결된 학부모</h3>
-                    <div id="parent-list" class="list -mx-5"></div>
+                    <h3 class="eyebrow mb-2">연결된 학부모</h3>
+                    <div id="parent-list" class="list border-y border-rule"></div>
                 </div>
                 <div class="divider"></div>
                 <div class="space-y-3">
-                    <h3 class="label">학부모 추가</h3>
+                    <h3 class="eyebrow">학부모 추가</h3>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div class="field">
                             <label for="parent-select" class="label">학부모</label>

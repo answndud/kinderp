@@ -7,22 +7,23 @@
 <body>
 <main id="kid-form-page" class="app-main-narrow"
       th:attr="data-form-mode=${kid != null ? 'edit' : 'create'},data-kid-id=${kid != null ? kid.id : ''},data-kid-classroom-id=${kid != null ? kid.classroomId : ''},data-kindergarten-id=${currentMember?.kindergartenId}">
-    <nav class="mb-3 text-xs text-gray-500" aria-label="위치">
-        <a th:href="@{/kids}" href="/kids" class="hover:text-gray-900">원생 관리</a>
+    <nav class="eyebrow mb-6" aria-label="위치">
+        <a th:href="@{/kids}" href="/kids" class="hover:underline hover:underline-offset-4">원생 관리</a>
         <span aria-hidden="true">/</span>
-        <span class="text-gray-700" th:text="${kid != null} ? ${kid.name} : '새 원생'">새 원생</span>
+        <span class="text-ink" th:text="${kid != null} ? ${kid.name} : '새 원생'">새 원생</span>
     </nav>
 
     <div class="page-header">
         <div>
-            <p class="page-eyebrow">원생</p>
+            <p class="page-eyebrow">원생 · <span class="tracking-caps">KIDS</span></p>
             <h1 class="page-title" th:text="${kid != null} ? '원생 정보 수정' : '원생 등록'">원생 등록</h1>
             <p class="page-description" th:text="${kid != null} ? '원생의 기본 정보와 반 배정을 수정합니다.' : '새 원생의 기본 정보와 반 배정을 입력해 주세요.'">설명</p>
         </div>
     </div>
 
-    <form id="kid-form" class="card">
-        <div class="card-body space-y-5">
+    <form id="kid-form">
+        <div class="space-y-6">
+            <h2 class="card-title border-b border-rule pb-3">기본 정보</h2>
             <div id="kid-form-error" class="alert alert-danger hidden" role="alert"></div>
 
             <div class="field">
@@ -61,7 +62,7 @@
                 </div>
             </div>
         </div>
-        <div class="card-footer justify-end">
+        <div class="mt-10 flex justify-end gap-2 border-t border-rule pt-6">
             <a th:href="${kid != null} ? @{'/kids/' + ${kid.id}} : @{/kids}" href="/kids" class="btn btn-secondary">취소</a>
             <button type="submit" class="btn btn-primary" th:text="${kid != null} ? '정보 수정' : '원생 등록'">원생 등록</button>
         </div>

@@ -3,10 +3,11 @@
 @tailwind utilities;
 
 /*
- * KinderP 디자인 시스템
+ * KinderP 디자인 시스템 — 차분한 모던 프로덕트 UI
  * - 화면은 이 파일의 컴포넌트 클래스를 조합해서 만든다. 유틸리티 클래스를 !important로 덮어쓰지 않는다.
- * - 색: primary(브랜드) 하나 + 상태 색(success/warning/danger/info) + slate 중립색.
- * - 크기: 본문 text-sm, 컨트롤 높이 h-9, 카드 radius 0.5rem.
+ * - 색: 차가운 중립(zinc) + 인디고 primary. 상태 색은 옅은 배경 + 진한 글자 + 텍스트 라벨.
+ * - 모서리: 컨트롤 6px, 카드 8px. 카드는 흰색 + 1px 테두리 + 아주 약한 그림자.
+ * - 폰트는 산세리프 하나만 쓴다.
  */
 
 @layer base {
@@ -15,17 +16,24 @@
     }
 
     body {
-        @apply bg-gray-50 font-sans text-sm text-gray-900 antialiased;
+        @apply bg-[#F7F7F8] font-sans text-sm text-[#52525B] antialiased;
+        line-height: 1.6;
+        @apply break-keep;
+        overflow-wrap: anywhere;
         font-feature-settings: "tnum" 0;
     }
 
     h1, h2, h3, h4 {
-        @apply text-gray-900;
-        letter-spacing: -0.01em;
+        @apply font-semibold text-ink;
+        letter-spacing: -0.015em;
     }
 
     :focus-visible {
-        @apply outline-none ring-2 ring-primary-500 ring-offset-1;
+        @apply outline outline-2 outline-offset-2 outline-primary-600;
+    }
+
+    ::selection {
+        @apply bg-primary-100 text-primary-900;
     }
 
     [x-cloak] {
@@ -45,96 +53,154 @@
 }
 
 @layer components {
+    /* ---------- Micro label (공통 라벨 문법) ---------- */
+    .eyebrow {
+        @apply text-2xs font-semibold uppercase text-muted;
+        letter-spacing: 0.04em;
+    }
+
+    /* 페이지 머리 구분선: 1px 선 하나. */
+    .masthead-rule {
+        @apply border-b border-rule pb-6;
+    }
+
     /* ---------- App shell ---------- */
     .app-shell {
-        @apply min-h-screen lg:pl-60;
+        @apply min-h-screen lg:pl-[248px];
     }
 
     .app-sidebar {
-        @apply fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-gray-200 bg-white;
+        @apply fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-rule bg-white;
         @apply -translate-x-full transition-transform duration-200 lg:translate-x-0;
     }
 
     .app-sidebar[data-open="true"] {
-        @apply translate-x-0 shadow-xl;
+        @apply translate-x-0;
     }
 
     .app-sidebar-backdrop {
-        @apply fixed inset-0 z-30 bg-gray-900/30 lg:hidden;
+        @apply fixed inset-0 z-30 lg:hidden;
+        background: rgba(24, 24, 27, 0.4);
     }
 
     .app-brand {
-        @apply flex h-14 shrink-0 items-center gap-2.5 border-b border-gray-200 px-5;
+        @apply flex shrink-0 flex-col justify-center gap-1.5 border-b border-rule px-6;
+        height: 72px;
+    }
+
+    .app-wordmark {
+        @apply text-[20px] font-semibold leading-none text-ink;
+        letter-spacing: -0.02em;
+    }
+
+    .app-brand-sub {
+        @apply max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-2xs font-semibold uppercase text-muted;
+        letter-spacing: 0.04em;
     }
 
     .app-nav {
-        @apply flex-1 space-y-6 overflow-y-auto px-3 py-4;
+        @apply min-h-0 flex-1 space-y-5 overflow-y-auto px-0 py-4;
     }
 
-    .app-nav-group-title {
-        @apply px-2 pb-1.5 text-2xs font-semibold uppercase tracking-wider text-gray-400;
+    .app-nav-group-title,
+    .nav-section {
+        @apply px-6 pb-2 text-2xs font-semibold uppercase text-muted;
+        letter-spacing: 0.04em;
     }
 
     .app-nav-link {
-        @apply flex h-9 items-center gap-2.5 rounded-md px-2 text-sm font-medium text-gray-600;
-        @apply hover:bg-gray-100 hover:text-gray-900;
+        @apply mx-3 flex h-9 items-center rounded-md px-3 text-[13px] font-medium text-[#52525B];
+        @apply hover:bg-zinc-100 hover:text-ink;
     }
 
     .app-nav-link svg {
-        @apply h-4 w-4 shrink-0 text-gray-400;
+        @apply hidden;
     }
 
     .app-nav-link.active {
-        @apply bg-primary-50 text-primary-700;
+        @apply bg-primary-50 font-semibold text-primary-700 hover:bg-primary-50 hover:text-primary-700;
     }
 
-    .app-nav-link.active svg {
-        @apply text-primary-600;
+    .app-sidebar-foot {
+        @apply shrink-0 border-t border-rule px-6 py-3;
     }
 
     .app-topbar {
-        @apply sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-gray-200 bg-white/90 px-4 backdrop-blur sm:px-6;
+        @apply sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-rule bg-white px-4 sm:px-6 lg:px-12;
     }
 
     .app-main {
-        @apply mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8;
+        @apply mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 lg:px-12 lg:py-12;
     }
 
     .app-main-narrow {
-        @apply mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:py-8;
+        @apply mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-12 lg:py-12;
     }
 
     .icon-button {
-        @apply relative inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900;
+        @apply relative inline-flex h-9 min-w-[2.25rem] items-center justify-center px-2 rounded-md text-[#52525B] hover:bg-zinc-100 hover:text-ink;
     }
 
     .icon-button svg {
         @apply h-5 w-5;
     }
 
+    .topbar-link {
+        @apply relative inline-flex h-9 items-center px-2 rounded-md text-xs font-medium text-[#52525B] hover:bg-zinc-100 hover:text-ink;
+    }
+
+    .topbar-date {
+        @apply hidden text-2xs font-semibold uppercase text-muted sm:block;
+        letter-spacing: 0.04em;
+    }
+
+    .initial-box {
+        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700;
+    }
+
+    /* 알림 개수: 글자 뒤에 붙는 작은 로즈 점(htmx가 span을 교체해도 유지되도록 id로 지정). */
+    #headerNotificationBtn #notification-badge {
+        position: static;
+        margin-left: 0.375rem;
+        display: inline-flex;
+    }
+
+    #headerNotificationBtn #notification-badge > span {
+        box-shadow: none;
+        background-color: #E11D48;
+    }
+
     .dropdown {
-        @apply absolute right-0 z-50 mt-2 rounded-lg border border-gray-200 bg-white py-1 shadow-lg;
+        @apply absolute right-0 z-50 mt-2 rounded-lg border border-rule bg-white py-1 shadow-lg;
+    }
+
+    /* 알림 목록 fragment가 자체 테두리를 갖고 있어서 상단바 드롭다운과 같은 선으로 맞춘다. */
+    #headerNotificationPanel > * {
+        @apply rounded-lg border-rule;
     }
 
     .dropdown-item {
-        @apply flex w-full items-center px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50;
+        @apply flex w-full items-center px-4 py-2 text-left text-[13px] text-ink hover:bg-zinc-50;
     }
 
-    /* ---------- Page header ---------- */
+    /* ---------- Page header (masthead) ---------- */
     .page-header {
-        @apply mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between;
+        @apply relative mb-8 flex flex-col gap-4 border-b border-rule pb-6 sm:flex-row sm:items-end sm:justify-between;
     }
 
     .page-eyebrow {
-        @apply mb-1 text-xs font-medium text-gray-500;
+        @apply mb-2 text-2xs font-semibold uppercase text-muted;
+        letter-spacing: 0.06em;
     }
 
     .page-title {
-        @apply text-xl font-semibold text-gray-900 sm:text-2xl;
+        @apply text-[24px] font-semibold text-ink sm:text-[28px];
+        line-height: 1.2;
+        letter-spacing: -0.02em;
     }
 
     .page-description {
-        @apply mt-1 text-sm text-gray-500;
+        @apply mt-2 max-w-[60ch] text-sm text-[#52525B];
     }
 
     .page-actions {
@@ -144,58 +210,75 @@
     /* ---------- Card / section ---------- */
     /* min-w-0: 그리드·플렉스 안에서 넓은 표가 카드를 밀어내지 않고 table-wrap 안에서 스크롤되게 한다. */
     .card {
-        @apply min-w-0 rounded-lg border border-gray-200 bg-white;
+        @apply min-w-0 rounded-lg border border-rule bg-white;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
 
     .card-header {
-        @apply flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-3.5;
+        @apply flex flex-wrap items-end justify-between gap-3 border-b border-rule px-6 py-5;
     }
 
     .card-title {
-        @apply text-sm font-semibold text-gray-900;
+        @apply text-base font-semibold text-ink;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
     }
 
     .card-description {
-        @apply mt-0.5 text-xs text-gray-500;
+        @apply mt-1 text-xs text-muted;
     }
 
     .card-body {
-        @apply p-5;
+        @apply p-6;
     }
 
     .card-footer {
-        @apply flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-3;
+        @apply flex items-center justify-between gap-3 border-t border-rule px-6 py-4;
     }
 
     .section-title {
-        @apply text-base font-semibold text-gray-900;
+        @apply text-lg font-semibold text-ink;
+        letter-spacing: -0.015em;
     }
 
     /* ---------- Stat ---------- */
+    /* 하나의 띠: gap 1px + 선 색 배경으로 칸 사이 hairline을 만든다. */
+    .stat-band {
+        @apply grid grid-cols-2 overflow-hidden rounded-lg border border-rule lg:grid-cols-4;
+        gap: 1px;
+        background-color: #E4E4E7;
+    }
+
     .stat {
-        @apply rounded-lg border border-gray-200 bg-white px-4 py-3.5;
+        @apply rounded-lg border border-rule bg-white px-5 py-4;
+    }
+
+    .stat-band > .stat {
+        @apply rounded-none border-0;
     }
 
     a.stat {
-        @apply block transition-colors hover:border-primary-300;
+        @apply block hover:bg-zinc-50;
     }
 
     .stat-label {
-        @apply text-xs font-medium text-gray-500;
+        @apply text-xs font-medium text-muted;
     }
 
     .stat-value {
-        @apply mt-1 text-2xl font-semibold tabular-nums text-gray-900;
+        @apply mt-2 text-[32px] font-semibold tabular-nums text-ink;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
     }
 
     .stat-meta {
-        @apply mt-0.5 text-xs text-gray-500;
+        @apply mt-2 text-xs text-muted;
     }
 
     /* ---------- Buttons ---------- */
     .btn {
-        @apply inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3.5 text-sm font-medium;
-        @apply transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-[13px] font-medium;
+        @apply transition-colors disabled:cursor-not-allowed disabled:opacity-40;
     }
 
     .btn svg {
@@ -203,11 +286,11 @@
     }
 
     .btn-sm {
-        @apply h-8 px-2.5 text-xs;
+        @apply h-8 px-3 text-xs;
     }
 
     .btn-lg {
-        @apply h-11 px-5 text-sm;
+        @apply h-11 px-6 text-sm;
     }
 
     .btn-block {
@@ -215,67 +298,69 @@
     }
 
     .btn-primary {
-        @apply bg-primary-600 text-white hover:bg-primary-700;
+        @apply border border-primary-700 bg-primary-700 text-white hover:border-primary-800 hover:bg-primary-800;
+        @apply disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-400 disabled:opacity-100;
     }
 
     .btn-secondary {
-        @apply border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+        @apply border border-line bg-white text-ink hover:bg-zinc-50;
     }
 
     .btn-ghost {
-        @apply text-gray-600 hover:bg-gray-100 hover:text-gray-900;
+        @apply text-[#52525B] hover:bg-zinc-100 hover:text-ink;
     }
 
     .btn-danger {
-        @apply bg-red-600 text-white hover:bg-red-700;
+        @apply border border-red-600 bg-red-600 text-white hover:border-red-700 hover:bg-red-700;
     }
 
     .btn-danger-ghost {
         @apply text-red-600 hover:bg-red-50;
     }
 
+    /* 세그먼트: 선택 항목만 옅은 primary 배경. */
     .btn-group {
-        @apply inline-flex rounded-md border border-gray-300 bg-white p-0.5;
+        @apply inline-flex gap-1 rounded-md bg-zinc-100 p-0.5;
     }
 
     .btn-group > button,
     .btn-group > a {
-        @apply h-8 rounded px-3 text-xs font-medium text-gray-600 hover:text-gray-900;
+        @apply inline-flex h-8 items-center rounded px-3 text-xs font-medium text-[#52525B] hover:text-ink;
     }
 
     .btn-group > [aria-pressed="true"],
     .btn-group > .active {
-        @apply bg-gray-100 text-gray-900;
+        @apply bg-white text-ink shadow-sm;
     }
 
     /* ---------- Forms ---------- */
     .field {
-        @apply space-y-1.5;
+        @apply space-y-2;
     }
 
     .label {
-        @apply block text-xs font-medium text-gray-700;
+        @apply block text-xs font-medium text-ink;
     }
 
     .hint {
-        @apply text-xs text-gray-500;
+        @apply text-xs text-muted;
     }
 
     .field-error {
-        @apply text-xs text-red-600;
+        @apply text-xs font-medium text-red-600;
     }
 
     .input,
     .select,
     .textarea {
-        @apply block w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400;
-        @apply focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20;
-        @apply disabled:bg-gray-50 disabled:text-gray-500;
+        @apply block w-full rounded-md border border-line bg-white px-3 text-sm text-ink placeholder:text-subtle;
+        @apply focus:border-primary-600 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-primary-100;
+        @apply disabled:bg-zinc-50 disabled:text-muted;
     }
 
     .input,
     .select {
-        @apply h-9;
+        @apply h-10;
     }
 
     .select {
@@ -283,16 +368,16 @@
     }
 
     .textarea {
-        @apply py-2 leading-relaxed;
+        @apply py-2.5 leading-relaxed;
     }
 
     .checkbox {
-        @apply h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500;
+        @apply h-4 w-4 rounded border-line text-primary-600 focus:ring-0 focus:ring-offset-0;
     }
 
     /* ---------- Toolbar (filters above a table) ---------- */
     .toolbar {
-        @apply flex flex-wrap items-end gap-3 border-b border-gray-200 px-5 py-3;
+        @apply flex flex-wrap items-end gap-4 border-b border-rule px-6 py-4;
     }
 
     .toolbar .field {
@@ -310,11 +395,11 @@
     }
 
     .table thead th {
-        @apply whitespace-nowrap border-b border-gray-200 bg-gray-50 px-4 py-2.5 text-xs font-medium text-gray-500;
+        @apply whitespace-nowrap border-b border-rule bg-zinc-50 px-6 py-3 text-xs font-medium text-muted;
     }
 
     .table tbody td {
-        @apply border-b border-gray-100 px-4 py-3 align-middle text-gray-700;
+        @apply border-b border-rule px-6 py-3.5 align-middle text-[#3F3F46];
     }
 
     .table tbody tr:last-child td {
@@ -322,7 +407,7 @@
     }
 
     .table tbody tr:hover td {
-        @apply bg-gray-50/70;
+        @apply bg-zinc-50;
     }
 
     .table .num {
@@ -330,54 +415,54 @@
     }
 
     .cell-primary {
-        @apply font-medium text-gray-900;
+        @apply font-semibold text-ink;
     }
 
     .cell-secondary {
-        @apply text-xs text-gray-500;
+        @apply text-xs text-muted;
     }
 
     /* ---------- List (row-style collections) ---------- */
     .list {
-        @apply divide-y divide-gray-100;
+        @apply divide-y divide-rule;
     }
 
     .row-item {
-        @apply flex items-center justify-between gap-4 px-5 py-3.5;
+        @apply flex items-center justify-between gap-4 px-6 py-4;
     }
 
     a.row-item,
     button.row-item {
-        @apply w-full text-left hover:bg-gray-50;
+        @apply w-full text-left hover:bg-zinc-50;
     }
 
     /* ---------- Badges ---------- */
     .badge {
-        @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset;
+        @apply inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium;
     }
 
     .badge-neutral {
-        @apply bg-gray-50 text-gray-600 ring-gray-200;
+        @apply bg-zinc-100 text-zinc-700;
     }
 
     .badge-primary {
-        @apply bg-primary-50 text-primary-700 ring-primary-200;
+        @apply bg-primary-50 text-primary-700;
     }
 
     .badge-success {
-        @apply bg-emerald-50 text-emerald-700 ring-emerald-200;
+        @apply bg-emerald-50 text-emerald-700;
     }
 
     .badge-warning {
-        @apply bg-amber-50 text-amber-800 ring-amber-200;
+        @apply bg-amber-50 text-amber-700;
     }
 
     .badge-danger {
-        @apply bg-red-50 text-red-700 ring-red-200;
+        @apply bg-red-50 text-red-700;
     }
 
     .badge-info {
-        @apply bg-sky-50 text-sky-700 ring-sky-200;
+        @apply bg-sky-50 text-sky-700;
     }
 
     .dot {
@@ -386,15 +471,15 @@
 
     /* ---------- Feedback ---------- */
     .empty-state {
-        @apply flex flex-col items-center justify-center gap-1 px-6 py-12 text-center;
+        @apply flex flex-col items-center justify-center gap-2 px-6 py-16 text-center;
     }
 
     .empty-state-title {
-        @apply text-sm font-medium text-gray-900;
+        @apply text-base font-semibold text-ink;
     }
 
     .empty-state-description {
-        @apply max-w-sm text-sm text-gray-500;
+        @apply max-w-sm text-sm text-muted;
     }
 
     .alert {
@@ -410,7 +495,7 @@
     }
 
     .alert-warning {
-        @apply border-amber-200 bg-amber-50 text-amber-900;
+        @apply border-amber-200 bg-amber-50 text-amber-800;
     }
 
     .alert-danger {
@@ -418,37 +503,37 @@
     }
 
     .skeleton {
-        @apply animate-pulse rounded bg-gray-100;
+        @apply animate-pulse rounded bg-zinc-200;
     }
 
     .divider {
-        @apply border-t border-gray-200;
+        @apply border-t border-rule;
     }
 
     /* ---------- Description list ---------- */
     .dl {
-        @apply divide-y divide-gray-100;
+        @apply divide-y divide-rule;
     }
 
     .dl > div {
-        @apply flex items-start justify-between gap-4 py-2.5;
+        @apply flex items-start justify-between gap-4 py-3;
     }
 
     .dl dt {
-        @apply text-sm text-gray-500;
+        @apply pt-0.5 text-xs font-medium text-muted;
     }
 
     .dl dd {
-        @apply text-right text-sm font-medium text-gray-900;
+        @apply text-right text-sm font-medium text-ink;
     }
 
     /* ---------- Tabs ---------- */
     .tabs {
-        @apply flex gap-1 border-b border-gray-200;
+        @apply flex gap-6 border-b border-rule;
     }
 
     .tab {
-        @apply -mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-900;
+        @apply -mb-px border-b-2 border-transparent px-0 py-3 text-[13px] font-medium text-muted hover:text-ink;
     }
 
     .tab[aria-selected="true"],
@@ -458,89 +543,109 @@
 
     /* ---------- Modal ---------- */
     .modal-backdrop {
-        @apply fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 p-4;
+        @apply fixed inset-0 z-50 flex items-center justify-center p-4;
+        background: rgba(24, 24, 27, 0.4);
     }
 
     .modal {
-        @apply max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl;
+        @apply max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-rule bg-white shadow-xl;
     }
 
     .modal-header {
-        @apply flex items-center justify-between border-b border-gray-200 px-5 py-4;
+        @apply flex items-center justify-between border-b border-rule px-6 py-5;
     }
 
     .modal-title {
-        @apply text-base font-semibold text-gray-900;
+        @apply text-lg font-semibold text-ink;
+        letter-spacing: -0.015em;
     }
 
     .modal-body {
-        @apply space-y-4 px-5 py-4;
+        @apply space-y-5 px-6 py-6;
     }
 
     .modal-footer {
-        @apply flex justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3;
+        @apply flex justify-end gap-2 border-t border-rule bg-white px-6 py-4;
     }
 
-    /* ---------- Avatar ---------- */
+    /* ---------- Avatar (이니셜) ---------- */
     .avatar {
         @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700;
     }
 
     /* ---------- Toast ---------- */
     .toast-region {
-        @apply pointer-events-none fixed bottom-4 right-4 z-[60] flex w-80 max-w-[calc(100%-2rem)] flex-col gap-2;
+        @apply pointer-events-none fixed bottom-6 right-6 z-[60] flex w-80 max-w-[calc(100%-3rem)] flex-col gap-2;
     }
 
     .toast {
-        @apply pointer-events-auto rounded-md border bg-white px-4 py-3 text-sm shadow-lg;
+        @apply pointer-events-auto rounded-md border-l-[3px] border-white/60 bg-zinc-900 px-4 py-3 text-[13px] text-white shadow-lg;
         animation: toast-in 0.18s ease-out;
     }
 
-    .toast-success {
-        @apply border-emerald-200 text-emerald-800;
-    }
-
-    .toast-error {
-        @apply border-red-200 text-red-800;
-    }
-
+    .toast-success,
     .toast-info {
-        @apply border-gray-200 text-gray-800;
+        @apply border-white/60;
+    }
+
+    /* 오류만 로즈 막대. */
+    .toast-error {
+        @apply border-red-400;
     }
 
     /* ---------- SweetAlert2 (확인 대화상자) ---------- */
+    .swal2-container.swal2-backdrop-show,
+    .swal2-container.swal2-noanimation {
+        background: rgba(24, 24, 27, 0.4) !important;
+    }
+
     .kp-swal {
-        @apply rounded-lg font-sans text-sm;
+        @apply border border-rule bg-white font-sans text-sm text-ink;
+        border-radius: 8px !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
         width: 26rem !important;
-        padding: 1.5rem !important;
+        padding: 2rem !important;
     }
 
     .kp-swal .swal2-title {
-        @apply p-0 text-base font-semibold text-gray-900;
+        @apply p-0 text-lg font-semibold text-ink;
+        text-align: left;
+        justify-content: flex-start;
     }
 
     .kp-swal .swal2-html-container {
-        @apply mx-0 mt-2 text-sm text-gray-600;
+        @apply mx-0 mt-3 text-left text-sm text-muted;
     }
 
+    /* 아이콘 대신 제목과 본문 글자로 상태를 전달한다. */
     .kp-swal .swal2-icon {
-        @apply mb-3 mt-0 scale-75;
+        display: none !important;
     }
 
     .kp-swal .swal2-actions,
     .kp-swal-actions {
-        @apply mt-5 w-full justify-end gap-2;
+        @apply mt-6 w-full justify-end gap-2;
     }
 
     .kp-swal .swal2-input,
     .kp-swal .swal2-textarea,
     .kp-swal .swal2-select {
-        @apply mx-0 w-full rounded-md border border-gray-300 text-sm shadow-none;
+        @apply mx-0 w-full border border-line text-sm;
+        border-radius: 6px !important;
+        box-shadow: none !important;
+    }
+
+    .kp-swal .swal2-input:focus,
+    .kp-swal .swal2-textarea:focus,
+    .kp-swal .swal2-select:focus {
+        @apply border-primary-600 outline outline-2 outline-offset-0 outline-primary-100;
+        box-shadow: none !important;
     }
 
     /* ---------- Rich text (공지·알림장 본문) ---------- */
     .prose-content {
-        @apply text-sm leading-7 text-gray-800;
+        @apply text-sm text-[#3F3F46];
+        line-height: 1.8;
     }
 
     .prose-content p {
@@ -550,7 +655,7 @@
     .prose-content h1,
     .prose-content h2,
     .prose-content h3 {
-        @apply mb-2 mt-5 font-semibold;
+        @apply mb-2 mt-6 font-semibold;
     }
 
     .prose-content ul {
@@ -562,16 +667,59 @@
     }
 
     .prose-content a {
-        @apply text-primary-700 underline;
+        @apply text-ink underline underline-offset-2;
     }
 
     /* ---------- Meter (비율 막대) ---------- */
     .meter {
-        @apply h-1.5 w-full overflow-hidden rounded-full bg-gray-100;
+        @apply h-1.5 w-full overflow-hidden rounded-full bg-zinc-200;
     }
 
     .meter > span {
-        @apply block h-full rounded-full bg-primary-500;
+        @apply block h-full rounded-full bg-primary-600;
+    }
+
+    /* ---------- Auth (분할 화면) ---------- */
+    .auth-split {
+        @apply grid min-h-screen lg:grid-cols-2;
+    }
+
+    .auth-panel {
+        @apply hidden flex-col justify-between border-r border-rule bg-primary-50 p-12 text-ink lg:flex;
+    }
+
+    .auth-wordmark {
+        @apply font-semibold text-primary-800;
+        font-size: clamp(2rem, 3.5vw, 2.75rem);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+
+    .auth-quote {
+        @apply max-w-sm text-base font-normal text-[#52525B];
+        line-height: 1.6;
+    }
+
+    .auth-form-side {
+        @apply flex min-w-0 flex-col bg-[#F7F7F8];
+    }
+
+    /* 분할 화면에서는 왼쪽 패널이 워드마크를 맡으므로 데스크톱 상단바에서는 숨긴다. */
+    .auth-header-brand {
+        @apply flex lg:hidden;
+    }
+
+    /* 소개(표지) 화면은 분할하지 않고 한 단으로 쓴다. */
+    .auth-split:has(#landingPage) {
+        @apply lg:grid-cols-1;
+    }
+
+    .auth-split:has(#landingPage) .auth-panel {
+        @apply lg:hidden;
+    }
+
+    .auth-split:has(#landingPage) .auth-header-brand {
+        @apply lg:flex;
     }
 
     /* ---------- HTMX ---------- */
@@ -582,6 +730,13 @@
     .htmx-request .htmx-indicator,
     .htmx-request.htmx-indicator {
         display: inline-flex;
+    }
+}
+
+@layer utilities {
+    /* 라틴 문자만 있는 라벨(KINDERP, OPERATIONS)에만 넓은 자간을 쓴다. */
+    .tracking-caps {
+        letter-spacing: 0.06em;
     }
 }
 

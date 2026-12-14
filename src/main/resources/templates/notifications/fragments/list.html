@@ -3,9 +3,10 @@
 <body>
 <!--/*
   알림 목록 fragment. 두 곳에서 쓴다.
-  - showFilters=false: 상단바 알림 드롭다운(#header-notification-list, 좁은 패널)
+  - showFilters=false: 상단바 알림 드롭다운(#header-notification-list, 좁은 패널, ink 테두리)
   - showFilters=true : /notifications 알림 센터(#notification-center-list)
   열기 버튼과 읽음/삭제 버튼은 형제로 둔다(버튼 중첩 금지).
+  읽지 않음은 사각 표식 + 굵은 제목 + 스크린리더용 글자로 전달한다(색만 쓰지 않음).
 */-->
 <th:block th:fragment="list"
           th:with="listLimit=${showFilters ? 50 : 10}, listTarget=${showFilters ? '#notification-center-list' : '#header-notification-list'}">
@@ -13,11 +14,11 @@
          th:attr="hx-get=@{/notifications/fragments/list(limit=${listLimit}, unreadOnly=${unreadOnly}, type=${type}, showFilters=${showFilters})}"
          hx-trigger="notifications-changed from:body"
          hx-swap="outerHTML"
-         th:classappend="${showFilters} ? 'card' : 'w-[22rem] max-w-[calc(100vw-5rem)] overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg'">
+         th:classappend="${showFilters} ? 'card' : 'w-[22rem] max-w-[calc(100vw-5rem)] overflow-hidden border border-rule bg-white'">
 
-        <div class="flex items-center justify-between gap-3 border-b border-gray-200"
-             th:classappend="${showFilters} ? 'px-5 py-3' : 'px-4 py-2.5'">
-            <div class="flex min-w-0 items-center gap-3">
+        <div class="flex items-center justify-between gap-3 border-b border-rule"
+             th:classappend="${showFilters} ? 'px-6 py-4' : 'px-4 py-3'">
+            <div class="flex min-w-0 items-center gap-5">
                 <p class="card-title" th:unless="${showFilters}">알림</p>
                 <div class="btn-group" role="group" aria-label="읽음 상태 필터">
                     <button type="button"
@@ -29,7 +30,7 @@
                 </div>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-                <span class="hidden text-xs tabular-nums text-gray-500 sm:inline" th:text="${'미읽음 ' + unreadCount}">미읽음 0</span>
+                <span class="hidden text-xs tabular-nums text-muted sm:inline" th:text="${'미읽음 ' + unreadCount}">미읽음 0</span>
                 <button type="button" class="btn btn-ghost btn-sm" data-action="Notifications.markAllRead"
                         th:disabled="${unreadCount == 0}">모두 읽음</button>
             </div>
@@ -49,11 +50,11 @@
                             th:text="${t.description}">알림 유형</option>
                 </select>
             </div>
-            <p class="self-center text-xs text-gray-500 sm:ml-auto" th:text="${unreadOnly} ? '읽지 않은 알림만 표시 중입니다.' : '최근 알림을 최대 50건까지 표시합니다.'">최근 알림</p>
+            <p class="self-center text-xs text-muted sm:ml-auto" th:text="${unreadOnly} ? '읽지 않은 알림만 표시 중입니다.' : '최근 알림을 최대 50건까지 표시합니다.'">최근 알림</p>
         </div>
 
         <div th:if="${notifications == null or #lists.isEmpty(notifications)}" class="empty-state"
-             th:classappend="${showFilters} ? '' : 'py-8'">
+             th:classappend="${showFilters} ? '' : 'py-10'">
             <p class="empty-state-title" th:text="${unreadOnly} ? '읽지 않은 알림이 없습니다' : '알림이 없습니다'">새로운 알림이 없습니다</p>
             <p class="empty-state-description">요청이나 공지가 생기면 이곳에 표시됩니다.</p>
         </div>
@@ -61,25 +62,23 @@
         <ul th:if="${notifications != null and !#lists.isEmpty(notifications)}" class="list"
             th:classappend="${showFilters} ? '' : 'max-h-96 overflow-y-auto'">
             <li th:each="n : ${notifications}"
-                class="flex items-start gap-2"
-                th:classappend="${showFilters} ? 'px-5 py-3' : 'px-3 py-2.5'"
+                class="flex items-start gap-2 hover:bg-[#F7F7F8]"
+                th:classappend="${showFilters} ? 'px-6 py-4' : 'px-4 py-3'"
                 th:attr="data-id=${n.id()},data-link=${n.linkUrl()}">
                 <button type="button"
-                        class="-mx-1 flex min-w-0 flex-1 items-start gap-2.5 rounded-md px-1 py-0.5 text-left hover:bg-gray-50"
+                        class="flex min-w-0 flex-1 items-start gap-3 text-left"
                         data-action="Notifications.open">
-                    <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-                          th:classappend="${n.isRead()} ? 'bg-transparent' : 'bg-primary-600'" aria-hidden="true"></span>
+                    <span class="mt-2 h-1.5 w-1.5 shrink-0"
+                          th:classappend="${n.isRead()} ? 'border border-rule' : 'bg-zinc-900'" aria-hidden="true"></span>
                     <span class="min-w-0 flex-1">
-                        <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                            <span class="sr-only" th:text="${n.isRead()} ? '읽음' : '읽지 않음'">읽지 않음</span>
-                            <span class="badge badge-neutral"
-                                  th:text="${n.typeDescription() != null ? n.typeDescription() : '알림'}">유형</span>
-                            <span class="min-w-0 truncate text-sm"
-                                  th:classappend="${n.isRead()} ? 'text-gray-600' : 'font-medium text-gray-900'"
-                                  th:text="${n.title()}">제목</span>
-                        </span>
-                        <span class="mt-0.5 block text-xs text-gray-500 line-clamp-2" th:text="${n.content()}">내용</span>
-                        <span class="mt-1 block text-xs tabular-nums text-gray-400" th:text="${#temporals.format(n.createdAt(), 'yyyy-MM-dd HH:mm')}">시간</span>
+                        <span class="sr-only" th:text="${n.isRead()} ? '읽음' : '읽지 않음'">읽지 않음</span>
+                        <span class="block text-2xs font-semibold text-muted"
+                              th:text="${n.typeDescription() != null ? n.typeDescription() : '알림'}">유형</span>
+                        <span class="mt-1 block min-w-0 leading-snug"
+                              th:classappend="(${showFilters} ? 'text-lg ' : 'text-base ') + (${n.isRead()} ? 'text-muted' : 'text-ink')"
+                              th:text="${n.title()}">제목</span>
+                        <span class="mt-1 block text-xs text-muted line-clamp-2" th:text="${n.content()}">내용</span>
+                        <span class="mt-1.5 block text-xs tabular-nums text-subtle" th:text="${#temporals.format(n.createdAt(), 'yyyy-MM-dd HH:mm')}">시간</span>
                     </span>
                 </button>
                 <div class="flex shrink-0 items-center gap-0.5" th:classappend="${showFilters} ? '' : 'flex-col items-end'">
@@ -93,8 +92,8 @@
             </li>
         </ul>
 
-        <div th:unless="${showFilters}" class="border-t border-gray-200 px-4 py-2.5">
-            <a th:href="@{/notifications}" href="/notifications" class="text-sm font-medium text-primary-700 hover:text-primary-800">알림 센터에서 모두 보기</a>
+        <div th:unless="${showFilters}" class="border-t border-rule px-4 py-3">
+            <a th:href="@{/notifications}" href="/notifications" class="text-[13px] font-semibold text-ink underline underline-offset-4">알림 센터에서 모두 보기 <span aria-hidden="true">&rarr;</span></a>
         </div>
     </div>
 </th:block>

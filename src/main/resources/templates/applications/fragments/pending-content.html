@@ -10,27 +10,27 @@
          aria-busy="false">
 
         <!-- 내 계정 상태 -->
-        <div class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-            <span class="text-gray-500">내 계정</span>
+        <div class="mb-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule pb-4 text-sm">
+            <span class="eyebrow">내 계정</span>
             <span class="badge"
                   th:classappend="${role.name() == 'PRINCIPAL'} ? 'badge-primary' : (${role.name() == 'TEACHER'} ? 'badge-info' : 'badge-neutral')"
                   th:text="${role.title}">역할</span>
             <span class="badge"
                   th:classappend="${status.name() == 'ACTIVE'} ? 'badge-success' : (${status.name() == 'PENDING'} ? 'badge-warning' : 'badge-neutral')"
                   th:text="${status.description}">상태</span>
-            <span th:if="${kindergartenName != null}" class="text-gray-500">
-                소속 <span class="font-medium text-gray-900" th:text="${kindergartenName}">유치원</span>
+            <span th:if="${kindergartenName != null}" class="text-muted">
+                소속 <span class="font-semibold text-ink" th:text="${kindergartenName}">유치원</span>
             </span>
         </div>
 
-        <div class="alert alert-info mb-6"
+        <div class="alert alert-info mb-10"
              th:if="${(role.name() == 'TEACHER' or role.name() == 'PARENT') and (status.name() != 'ACTIVE' or kindergartenId == null)}">
             승인 전에는 신청 상태만 확인할 수 있습니다. 신청이 승인되면 자동으로 대시보드로 이동합니다.
         </div>
 
         <!-- TEACHER (PENDING 또는 유치원 미배정): 유치원 지원 신청 + 내 지원 목록 -->
         <div th:if="${role.name() == 'TEACHER' and (status.name() == 'PENDING' or kindergartenId == null)}"
-             class="mb-6 grid items-start gap-6 lg:grid-cols-2">
+             class="mb-10 grid items-start gap-10 lg:grid-cols-2">
             <section class="card min-w-0" aria-labelledby="teacher-apply-title">
                 <div class="card-header">
                     <div>
@@ -59,7 +59,7 @@
             <section class="card min-w-0" aria-labelledby="my-teacher-applications-title">
                 <div class="card-header">
                     <h2 id="my-teacher-applications-title" class="card-title">내 교사 지원 신청</h2>
-                    <span class="text-xs text-gray-500" th:text="${myTeacherApplications != null ? myTeacherApplications.size() : 0} + '건'">0건</span>
+                    <span class="eyebrow tabular-nums" th:text="${myTeacherApplications != null ? myTeacherApplications.size() : 0} + '건'">0건</span>
                 </div>
                 <div th:if="${myTeacherApplications == null or #lists.isEmpty(myTeacherApplications)}" class="empty-state">
                     <p class="empty-state-title">지원 내역이 없습니다</p>
@@ -69,14 +69,14 @@
                     <div th:each="app : ${myTeacherApplications}" class="row-item items-start">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="cell-primary" th:text="${app.kindergarten().name()}">유치원</span>
+                                <span class="text-lg text-ink" th:text="${app.kindergarten().name()}">유치원</span>
                                 <span class="badge"
                                       th:with="s=${app.status().name()}"
                                       th:classappend="${s == 'PENDING'} ? 'badge-warning' : (${s == 'APPROVED'} ? 'badge-success' : (${s == 'REJECTED'} ? 'badge-danger' : 'badge-neutral'))"
                                       th:text="${app.status().description}">상태</span>
                             </div>
                             <p class="cell-secondary mt-1" th:text="'신청 ' + ${#temporals.format(app.createdAt(), 'yyyy-MM-dd HH:mm')}">신청 일시</p>
-                            <p class="mt-1 text-xs text-red-700" th:if="${app.rejectionReason() != null and !app.rejectionReason().isBlank()}"
+                            <p class="mt-1.5 text-xs font-medium text-red-600" th:if="${app.rejectionReason() != null and !app.rejectionReason().isBlank()}"
                                th:text="'거절 사유: ' + ${app.rejectionReason()}">거절 사유</p>
                         </div>
                         <button type="button" th:if="${app.status().name() == 'PENDING'}"
@@ -91,7 +91,7 @@
         </div>
 
         <!-- PARENT: 입학 신청 + 내 신청 목록 -->
-        <div th:if="${role.name() == 'PARENT'}" class="mb-6 grid items-start gap-6 lg:grid-cols-2">
+        <div th:if="${role.name() == 'PARENT'}" class="mb-10 grid items-start gap-10 lg:grid-cols-2">
             <section class="card min-w-0" aria-labelledby="parent-apply-title">
                 <div class="card-header">
                     <div>
@@ -146,7 +146,7 @@
             <section class="card min-w-0" aria-labelledby="my-kid-applications-title">
                 <div class="card-header">
                     <h2 id="my-kid-applications-title" class="card-title">내 입학 신청</h2>
-                    <span class="text-xs text-gray-500" th:text="${myKidApplications != null ? myKidApplications.size() : 0} + '건'">0건</span>
+                    <span class="eyebrow tabular-nums" th:text="${myKidApplications != null ? myKidApplications.size() : 0} + '건'">0건</span>
                 </div>
                 <div th:if="${myKidApplications == null or #lists.isEmpty(myKidApplications)}" class="empty-state">
                     <p class="empty-state-title">입학 신청이 없습니다</p>
@@ -156,7 +156,7 @@
                     <div th:each="app : ${myKidApplications}" class="row-item items-start">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="cell-primary" th:text="${app.kidName()}">원생</span>
+                                <span class="text-lg text-ink" th:text="${app.kidName()}">원생</span>
                                 <span class="badge"
                                       th:with="s=${app.status().name()}"
                                       th:classappend="${s == 'PENDING'} ? 'badge-warning' : (${s == 'APPROVED'} ? 'badge-success' : (${s == 'REJECTED'} ? 'badge-danger' : (${s == 'WAITLISTED'} ? 'badge-info' : (${s == 'OFFERED'} ? 'badge-primary' : 'badge-neutral'))))"
@@ -164,7 +164,7 @@
                             </div>
                             <p class="cell-secondary mt-1"
                                th:text="${app.kindergarten().name()} + ' · 신청 ' + ${#temporals.format(app.createdAt(), 'yyyy-MM-dd HH:mm')}">유치원 · 신청 일시</p>
-                            <p class="mt-1 text-xs text-red-700" th:if="${app.rejectionReason() != null and !app.rejectionReason().isBlank()}"
+                            <p class="mt-1.5 text-xs font-medium text-red-600" th:if="${app.rejectionReason() != null and !app.rejectionReason().isBlank()}"
                                th:text="'거절 사유: ' + ${app.rejectionReason()}">거절 사유</p>
                         </div>
                         <button type="button" th:if="${app.status().name() == 'PENDING'}"
@@ -180,7 +180,7 @@
 
         <!-- PRINCIPAL / TEACHER(ACTIVE): 승인 대기 목록 -->
         <div th:if="${role.name() == 'PRINCIPAL' or (role.name() == 'TEACHER' and status.name() != 'PENDING')}"
-             class="grid items-start gap-6" th:classappend="${role.name() == 'PRINCIPAL'} ? 'lg:grid-cols-2' : ''">
+             class="grid items-start gap-10" th:classappend="${role.name() == 'PRINCIPAL'} ? 'lg:grid-cols-2' : ''">
             <section th:if="${role.name() == 'PRINCIPAL'}" class="card min-w-0" aria-labelledby="teacher-pending-title">
                 <div class="card-header">
                     <h2 id="teacher-pending-title" class="card-title">교사 지원 승인 대기</h2>
@@ -195,10 +195,10 @@
                 <div class="list" th:unless="${teacherPending == null or #lists.isEmpty(teacherPending)}">
                     <div th:each="app : ${teacherPending}" class="row-item flex-col items-stretch sm:flex-row sm:items-start">
                         <div class="min-w-0">
-                            <p class="cell-primary" th:text="${app.teacher().name()}">교사명</p>
+                            <p class="text-lg text-ink" th:text="${app.teacher().name()}">교사명</p>
                             <p class="cell-secondary mt-0.5"
                                th:text="${app.teacher().email()} + ' · 신청 ' + ${#temporals.format(app.createdAt(), 'yyyy-MM-dd HH:mm')}">email · 신청 일시</p>
-                            <p class="mt-1.5 text-sm text-gray-700" th:if="${app.message() != null and !app.message().isBlank()}" th:text="${app.message()}">메시지</p>
+                            <p class="mt-2 max-w-[60ch] text-sm text-ink" th:if="${app.message() != null and !app.message().isBlank()}" th:text="${app.message()}">메시지</p>
                         </div>
                         <div class="flex shrink-0 gap-2">
                             <button type="button" class="btn btn-primary btn-sm flex-1 sm:flex-none"
@@ -227,7 +227,7 @@
                     <div th:each="app : ${kidPending}" class="row-item flex-col items-stretch sm:flex-row sm:items-start">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="cell-primary" th:text="${app.kidName()}">원생명</span>
+                                <span class="text-lg text-ink" th:text="${app.kidName()}">원생명</span>
                                 <span class="badge"
                                       th:with="s=${app.status().name()}"
                                       th:classappend="${s == 'PENDING'} ? 'badge-warning' : (${s == 'APPROVED'} ? 'badge-success' : (${s == 'REJECTED'} ? 'badge-danger' : (${s == 'WAITLISTED'} ? 'badge-info' : (${s == 'OFFERED'} ? 'badge-primary' : 'badge-neutral'))))"
