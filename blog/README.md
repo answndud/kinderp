@@ -16,6 +16,8 @@
 - `blog/`와 이 시리즈가 직접 참조하는 저장소 문서는 **repo-relative 링크**로 정리돼 있습니다.
 - 따라서 GitHub 저장소 안에서는 바로 읽을 수 있습니다.
 - 다만 Velog, Notion 같은 외부 플랫폼으로 옮길 때는 GitHub permalink처럼 절대 URL 체계로 한 번 더 변환해야 합니다.
+- 본문의 `docs/COMPLETED.md`, `phaseNN_*.md`는 글을 쓸 당시의 개인 결정 로그입니다. 지금은 저장소에 없으며, 설계 결정은 [`docs/architecture/decision-log.md`](../docs/architecture/decision-log.md)에서 볼 수 있습니다.
+- 각 글은 작성 시점의 코드를 기준으로 합니다. 이후 크게 바뀐 동작은 본문의 "이후 변경" 안내나 "9. 취업 포인트"에 반영했습니다.
 
 ## 이 시리즈가 다루는 범위
 

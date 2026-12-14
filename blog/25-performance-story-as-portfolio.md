@@ -41,14 +41,14 @@ Redis, 인덱스, 캐시 같은 기술을 많이 써도 설득력이 떨어집�
 ### 2-3. 성능 문서도 SSOT가 필요하다
 
 이 프로젝트는 성능 관련 이력을 코드와 분리하지 않고
-현재는 `docs/COMPLETED.md` archive와 성능 테스트 코드를 함께 기준으로 추적합니다.
+현재는 `docs/architecture/performance-methodology.md`와 성능 테스트 코드를 함께 기준으로 추적합니다.
 
 ## 3. 이번 글에서 다룰 파일
 
 ```text
 - src/test/java/com/kinderp/performance/NotepadPerformanceStoryTest.java
 - src/test/java/com/kinderp/performance/DashboardPerformanceStoryTest.java
-- docs/COMPLETED.md
+- docs/architecture/performance-methodology.md
 ```
 
 ## 4. 설계 구상
@@ -126,10 +126,10 @@ flowchart TD
 한 번 빨랐다는 경험담보다
 같은 함수로 반복 측정 가능한 구조가 훨씬 좋습니다.
 
-### 5-4. 지금은 `docs/COMPLETED.md` archive가 성능 서사의 진입점이다
+### 5-4. `performance-methodology.md`: 성능 서사의 진입점
 
-docs/COMPLETED.md는
-성능/운영 개선 배치와 검증 이력을 시간순으로 정리한 현재 문서 진입점입니다.
+[`docs/architecture/performance-methodology.md`](../docs/architecture/performance-methodology.md)는
+시나리오, 데이터 조건, 측정값, 해당 테스트를 한 표로 묶은 성능 문서의 진입점입니다.
 
 특히 아래 순서를 고정한 점이 중요합니다.
 
@@ -140,34 +140,26 @@ docs/COMPLETED.md는
 5. 개선 후 재측정
 6. 트레이드오프 정리
 
-이 흐름 아래에서 성능 관련 근거는
+### 5-5. 면접에서 말할 숫자는 문서와 테스트가 같이 뒷받침해야 한다
 
-- 03-notepad-readcount-nplusone.md
-- 04-dashboard-stats.md
-- 05-index-tuning-dashboard-notepad.md
+면접에서는 아래처럼 개선 전후가 분명한 숫자를 씁니다.
+모두 `performance-methodology.md`의 표와 같은 값입니다.
 
-처럼 archive 기준으로 이어서 복기할 수 있습니다.
+- Notepad 목록: queries `22 -> 5`, elapsed `17ms -> 6ms`
+- Dashboard 집계: queries `13 -> 5`, elapsed `13ms -> 5ms`
+- 반 일괄 출결(읽기 쿼리): 원생 40명 기준 `125 -> 4`, 원생 수와 무관하게 고정
 
-### 5-5. `20-performance-story-script.md`: 면접용 답변도 미리 설계한다
-
-20-performance-story-script.md는
-기술 설명이 아니라 실제 답변 스크립트입니다.
-
-예를 들어 아래 숫자를 한 흐름으로 정리합니다.
-
-- Notepad 목록: queries `22 -> 4`, elapsed `15ms -> 4ms`
-- Dashboard 통계: queries `13 -> 10 -> 5`, elapsed `14ms -> 5ms -> 2~9ms`
+Dashboard cache의 `5 -> 0`은 개선 전후가 아니라 cache miss와 hit의 비교이므로,
+"같은 key를 다시 조회하면 DB에 가지 않는다"는 근거로만 씁니다.
 
 즉 성능 개선도 결국 **설명 가능성**이 중요합니다.
 
-### 5-6. `22-code-test-evidence-map`과 `23-one-page-interview-cheatsheet`
+### 5-6. 포트폴리오 문서로 연결하기
 
-이 두 문서는 성능 이야기를 마무리해 줍니다.
+[`docs/architecture/portfolio-story.md`](../docs/architecture/portfolio-story.md)는
+성능뿐 아니라 동시성, 보안, 운영 개선을 "문제 -> 해결 -> 검증" 흐름으로 묶어 보여 줍니다.
 
-- 코드와 테스트가 어떤 문서를 뒷받침하는지 연결
-- 면접 직전에 볼 1장 요약본 제공
-
-즉 성능 개선도 “코드만 잘 짠다”로 끝내지 않고
+즉 성능 개선도 "코드만 잘 짠다"로 끝내지 않고
 증거 구조까지 정리했습니다.
 
 ## 6. 실제 흐름
@@ -223,7 +215,7 @@ sequenceDiagram
 
 - “성능 개선을 한 번의 대수술이 아니라, 재현 -> 측정 -> 개선 -> 재측정의 반복 가능한 프로세스로 진행했습니다.”
 - “`NotepadPerformanceStoryTest`, `DashboardPerformanceStoryTest`로 before/after를 코드 수준에서 증명했습니다.”
-- “성능 결과를 성능 문서, 면접 스크립트, 치트시트까지 연결해 포트폴리오 스토리로 압축했습니다.”
+- “Notepad 목록 `22 -> 5` queries, Dashboard 집계 `13 -> 5` queries, 반 일괄 출결 `125 -> 4` 읽기 queries처럼 개선 전후를 같은 시나리오로 재측정해 문서와 테스트로 남겼습니다.”
 
 ## 10. 시작 상태
 
@@ -242,7 +234,7 @@ sequenceDiagram
   - src/test/java/com/kinderp/performance/NotepadPerformanceStoryTest.java
   - src/test/java/com/kinderp/performance/DashboardPerformanceStoryTest.java
 - 성능 문서:
-  - docs/COMPLETED.md
+  - docs/architecture/performance-methodology.md
 ```
 
 ## 12. 구현 체크리스트
@@ -270,7 +262,7 @@ sequenceDiagram
 ## 14. 산출물 체크리스트
 
 - `NotepadPerformanceStoryTest`, `DashboardPerformanceStoryTest`가 존재한다
-- 성능 개선 근거 문서가 `docs/COMPLETED.md` 아래에 정리돼 있다
+- 성능 개선 근거가 `docs/architecture/performance-methodology.md`에 정리돼 있다
 - before/after 수치와 트레이드오프를 담은 면접용 스크립트가 있다
 - `performanceSmokeTest` task가 실제로 성능 스토리 검증을 묶는다
 

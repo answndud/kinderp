@@ -218,13 +218,14 @@ sequenceDiagram
 
 ### 9-2. 30초 답변
 
-- “기본 JWT만으로는 여러 기기 로그인과 즉시 로그아웃 제어가 약했습니다. 그래서 `sessionId`를 토큰 claims에 넣고 Redis 세션 레지스트리를 도입했습니다. refresh는 rotation하고, `JwtFilter`는 서명 검증 뒤에 세션 활성 여부까지 다시 봅니다. 그 결과 사용자가 세션 목록을 보고 특정 기기만 끊는 기능까지 제공할 수 있게 됐습니다.”
+- “기본 JWT만으로는 여러 기기 로그인과 즉시 로그아웃 제어가 약했습니다. 그래서 `sessionId`를 토큰 claims에 넣고 Redis 세션 레지스트리를 도입했습니다. refresh는 rotation하고, `JwtFilter`는 서명 검증 뒤에 세션 활성 여부까지 다시 봅니다. 그 결과 사용자가 세션 목록을 보고 특정 기기만 끊는 기능까지 제공할 수 있게 됐습니다. 이후에는 rotation 자체도 원자적으로 바꿨습니다. Redis Lua 스크립트로 '저장된 refresh token이 제출된 것과 같을 때만 새 값으로 교체'하고, 교체에 실패하면 이미 쓰인 token이 다시 들어온 것으로 보고 그 세션을 끊습니다.”
 
 ### 9-3. 예상 꼬리 질문
 
 - “왜 refresh token 저장소를 세션 레지스트리로 확장했나요?”
 - “access token을 어떻게 사실상 즉시 끊을 수 있나요?”
 - “이 구조에서 Redis가 죽으면 인증은 어떻게 되나요?”
+- “같은 refresh token으로 동시에 두 번 요청하면 어떻게 되나요?” (`AuthSessionRegistryService.compareAndRotateRefreshToken`의 Lua 비교 후 교체로 한 요청만 성공하고, 다른 요청은 재사용으로 보고 세션을 폐기합니다)
 
 ## 10. 시작 상태
 

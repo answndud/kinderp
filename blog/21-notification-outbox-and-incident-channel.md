@@ -284,7 +284,7 @@ Outbox를 처음 보면 구조가 복잡해 보일 수 있습니다.
 ## 9. 취업 포인트
 
 - “알림 저장과 외부 전달을 분리해, 느린 외부 채널이 핵심 트랜잭션을 망치지 않게 했습니다.”
-- “실패는 warn 로그가 아니라 `PENDING -> DELIVERED / DEAD_LETTER` 상태 전이로 남겼습니다.”
+- “실패는 warn 로그가 아니라 `PENDING -> PROCESSING -> DELIVERED / DEAD_LETTER` 상태 전이로 남겼습니다.”
 - “채널 선택은 `NotificationDeliveryPolicyService`로 분리해 incident webhook 같은 운영 채널 확장을 쉽게 만들었습니다.”
 
 ### 9-1. 1문장 답변
@@ -293,13 +293,14 @@ Outbox를 처음 보면 구조가 복잡해 보일 수 있습니다.
 
 ### 9-2. 30초 답변
 
-- “처음에는 알림 저장 직후 외부 채널을 바로 호출하면 되지만, 운영에서는 실패 복구가 어렵습니다. 그래서 내부 알림 생성과 외부 전달을 `notification_outbox`로 분리했습니다. 지금은 worker가 `FOR UPDATE SKIP LOCKED`로 `PENDING` row를 원자적으로 claim하고, 성공하면 `DELIVERED`, 실패하면 재시도나 `DEAD_LETTER`로 전이합니다. 덕분에 incident webhook 같은 운영 채널도 같은 구조로 확장할 수 있습니다.”
+- “처음에는 알림 저장 직후 외부 채널을 바로 호출하면 되지만, 운영에서는 실패 복구가 어렵습니다. 그래서 내부 알림 생성과 외부 전달을 `notification_outbox`로 분리했습니다. 지금은 worker가 `FOR UPDATE SKIP LOCKED`로 `PENDING` row를 claim해 `PROCESSING`으로 바꾸고, 성공하면 `DELIVERED`, 실패하면 재시도나 `DEAD_LETTER`로 전이합니다. 발송이 timeout을 넘기면 다른 worker가 다시 가져가는데, 이때 늦게 끝난 원래 worker가 결과를 덮어쓰지 않도록 claim할 때마다 새 `claim_token`을 발급하고 결과 반영 UPDATE에 그 token을 조건으로 겁니다. 그래서 전달은 at-least-once이고, 같은 알림이 두 번 나갈 수는 있지만 상태가 꼬이지는 않습니다.”
 
 ### 9-3. 예상 꼬리 질문
 
 - “왜 외부 채널 호출을 원래 트랜잭션 안에서 하지 않았나요?”
 - “재시도와 dead-letter는 어떤 기준으로 나누나요?”
-- “멀티 인스턴스로 커지면 claim 동시성은 어떻게 보강할 건가요?”
+- “발송이 timeout을 넘겨 다른 worker가 가져간 뒤, 원래 worker가 늦게 실패를 기록하면 어떻게 되나요?” (`claim_token` 조건 UPDATE가 0행이 되어 버려집니다. `NotificationOutboxFencingIntegrationTest`)
+- “at-least-once라 중복 발송이 생기면 받는 쪽은 어떻게 처리해야 하나요?”
 
 ## 10. 시작 상태
 

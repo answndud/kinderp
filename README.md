@@ -7,7 +7,7 @@
 > **Live demo:** https://kinderp.cloud — 아래 [로컬 실행](#로컬-실행)의 데모 계정으로 로그인할 수 있습니다. 공개 데모이므로 데이터는 다른 방문자와 공유됩니다.
 
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.14-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-blue.svg)](https://www.mysql.com/)
 [![Redis](https://img.shields.io/badge/Redis-7.x-red.svg)](https://redis.io/)
 [![Backend CI](https://github.com/answndud/kinderp/actions/workflows/ci.yml/badge.svg)](https://github.com/answndud/kinderp/actions/workflows/ci.yml)
@@ -75,7 +75,7 @@ flowchart LR
 
 ## 기술 스택 및 구조
 
-- **Backend:** Java 21, Spring Boot 3.5.14, Spring MVC, Spring Security
+- **Backend:** Java 21, Spring Boot 3.5.16, Spring MVC, Spring Security
 - **Persistence:** Spring Data JPA, QueryDSL, MySQL 8, Flyway
 - **Session/Cache:** Redis, JWT HTTP-only cookie, refresh token rotation
 - **Frontend:** Thymeleaf SSR, HTMX, Alpine.js, Tailwind CSS

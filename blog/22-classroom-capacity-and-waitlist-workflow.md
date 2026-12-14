@@ -307,13 +307,16 @@ sequenceDiagram
 
 ### 9-2. 30초 답변
 
-- “이 단계에서는 정원을 숫자 필드가 아니라 실제 제약 조건으로 끌어올렸습니다. `ClassroomCapacityService`가 재원 수와 활성 offer 수를 함께 계산하고, `KidApplication`은 `WAITLISTED -> OFFERED -> APPROVED / OFFER_EXPIRED` 상태 전이를 직접 가집니다. 또 `acceptOffer(...)`에서만 실제 `Kid`를 생성하게 해, 제안과 최종 승인 시점을 분리했습니다.”
+- “이 단계에서는 정원을 숫자 필드가 아니라 실제 제약 조건으로 끌어올렸습니다. `ClassroomCapacityService`가 재원 수와 활성 offer 수를 함께 계산하고, `KidApplication`은 `WAITLISTED -> OFFERED -> APPROVED / OFFER_EXPIRED` 상태 전이를 직접 가집니다. 또 `acceptOffer(...)`에서만 실제 `Kid`를 생성하게 해, 제안과 최종 승인 시점을 분리했습니다. 동시성도 막았습니다. 승인이나 offer처럼 좌석을 쓰는 경로는 반 row를 먼저 잠그고, 재원 수와 offer 수를 `FOR SHARE` 잠금 읽기로 셉니다. MySQL 기본 격리 수준(REPEATABLE READ)의 일반 SELECT는 트랜잭션 시작 시점의 스냅샷을 읽어서, 잠금을 기다린 뒤에도 앞 트랜잭션이 막 커밋한 원생을 못 볼 수 있기 때문입니다. 만료 스케줄러는 `FOR UPDATE SKIP LOCKED`로 만료된 offer만 가져가, 학부모가 수락 중인 행은 건너뜁니다.”
 
 ### 9-3. 예상 꼬리 질문
 
 - “왜 offer를 보냈다고 바로 승인하지 않았나요?”
 - “왜 활성 offer도 좌석 계산에 포함했나요?”
 - “대기열 우선순위는 어떻게 더 확장할 수 있나요?”
+- “정원이 1자리 남았을 때 두 승인이 동시에 들어오면 어떻게 되나요?” (`KidApplicationConcurrencyIntegrationTest`: 한 건만 승인되고 다른 건은 `CLASSROOM_CAPACITY_EXCEEDED`)
+- “반 row를 잠갔는데 왜 원생 수를 또 `FOR SHARE`로 세나요?”
+- “학부모가 offer를 수락하는 도중에 만료 스케줄러가 돌면 어떻게 되나요?”
 
 ## 10. 시작 상태
 

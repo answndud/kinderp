@@ -290,7 +290,7 @@ sequenceDiagram
 
 - “왜 liveness와 readiness를 굳이 나눴나요?”
 - “왜 SecurityConfig만이 아니라 interceptor까지 같이 봐야 하나요?”
-- “프로덕션에서 management 전용 포트를 분리하지 않은 이유는 무엇인가요?”
+- “프로덕션에서 management 포트를 9091로 분리하고 127.0.0.1에만 열어 둔 이유는 무엇인가요?” (`application-prod.yml`: Prometheus·actuator를 외부에 노출하지 않고 같은 호스트의 수집기만 읽게 하려는 것)
 
 ## 10. 시작 상태
 

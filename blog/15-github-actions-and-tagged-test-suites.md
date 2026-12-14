@@ -111,6 +111,8 @@ flowchart TD
 
 ### 5-3. `.github/workflows/ci.yml`: CI를 4개 job으로 분리
 
+> **이후 변경:** 이 글은 4개 job 구조를 기준으로 썼습니다. 혼자 운영하는 저장소라 이후 job을 줄여, 지금 `ci.yml`은 push와 PR마다 `Quick Check`(fast 테스트, bootJar, compose 설정 검증)와 `Integration Tests` 두 job을 돌립니다. performance smoke와 의존성 취약점 검사는 수동 실행하는 `backend-quality.yml`로 옮겼습니다.
+
 [ci.yml](../.github/workflows/ci.yml)의 핵심 job은 아래입니다.
 
 - `fast-checks`
@@ -190,23 +192,23 @@ CI 자체는 GitHub Actions run에서 검증되고, 로컬에서도 아래처럼
 ## 9. 취업 포인트
 
 - “테스트를 `fast`, `integration`, `performance` 태그로 나눠 목적 기반 실행 전략을 만들었습니다.”
-- “GitHub Actions도 `fast-checks`, `package-smoke`, `integration-tests`, `performance-smoke`로 나눠 빠른 피드백과 배포 단위 검증을 같이 가져갔습니다.”
+- “GitHub Actions는 push와 PR마다 `Quick Check`(fast 테스트, bootJar, compose 설정 검증)와 `Integration Tests`를 돌리고, 느린 performance smoke와 의존성 취약점 검사는 수동 실행하는 `Backend Quality` workflow로 분리했습니다.”
 - “테스트가 많은 것보다, 어떻게 분류하고 언제 돌리는지가 더 중요하다고 생각했습니다.”
 
 ### 9-1. 1문장 답변
 
-- “테스트를 파일 경로가 아니라 `fast / integration / performance`라는 목적 기준 태그로 나누고, GitHub Actions도 같은 기준으로 job을 분리했습니다.”
+- “테스트를 파일 경로가 아니라 `fast / integration / performance`라는 목적 기준 태그로 나누고, 매 push마다 돌릴 것(fast, integration)과 필요할 때 돌릴 것(performance)을 GitHub Actions workflow로 분리했습니다.”
 
 ### 9-2. 30초 답변
 
-- “이 프로젝트는 테스트가 늘어나면서 속도와 신뢰도를 같이 잡아야 했습니다. 그래서 `build.gradle`에 `fastTest`, `integrationTest`, `performanceSmokeTest` task를 만들고, 각 테스트 클래스에 `@Tag`를 붙여 목적별로 분류했습니다. 그리고 GitHub Actions도 `fast-checks`, `package-smoke`, `integration-tests`, `performance-smoke`로 나눠, 빠른 실패는 빨리 보고 실행 가능한 bootJar와 compose config, 실제 통합 검증까지 같이 확인하게 했습니다.”
+- “이 프로젝트는 테스트가 늘어나면서 속도와 신뢰도를 같이 잡아야 했습니다. 그래서 `build.gradle`에 `fastTest`, `integrationTest`, `performanceSmokeTest` task를 만들고, 각 테스트 클래스에 `@Tag`를 붙여 목적별로 분류했습니다. CI의 `Quick Check` job은 fast 테스트와 bootJar 빌드, compose 설정 확인까지 1분대에 끝내 빠르게 실패를 알리고, 통과하면 `Integration Tests` job이 Testcontainers로 MySQL·Redis를 띄워 통합 테스트를 돌립니다. performance smoke는 시간이 오래 걸리고 결과가 러너 성능에 흔들려서, 수동 실행하는 `Backend Quality` workflow에 두었습니다.”
 
 ### 9-3. 예상 꼬리 질문
 
 - “왜 패키지 경로 대신 태그를 택했나요?”
 - “태그를 빼먹으면 어떻게 관리하나요?”
-- “왜 performance smoke도 CI에 넣었나요?”
-- “왜 package-smoke를 fast-checks와 따로 뒀나요?”
+- “왜 performance smoke는 매 push마다 돌리지 않나요?”
+- “ArchUnit 테스트는 `@Tag`를 붙였는데도 왜 fastTest에서 빠졌나요?” (ArchUnit의 `@ArchTest`는 JUnit `@Tag`를 보지 않아 `@ArchTag("fast")`를 써야 합니다)
 
 ## 10. 시작 상태
 
